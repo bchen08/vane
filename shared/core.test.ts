@@ -80,7 +80,7 @@ describe('canonicalJson, newId, stages', () => {
   });
   it('has six stages and a label and prompt for every kind', () => {
     expect(STAGES.map((s) => s.key)).toEqual(['notice', 'frame', 'approaches', 'shape', 'sketch', 'handoff']);
-    expect(stageDef(6).question).toBe('Could an agent build this without asking you anything?');
+    expect(stageDef(6).question).toBe('Are you ready to build?');
     expect(kindsForStage(4)).toEqual(['feature', 'done', 'cut']);
     expect(CHILD_OF).toEqual({ tradeoff: 'approach', done: 'feature', answer: 'question', example: 'use', guard: 'use' });
     expect(Object.keys(KIND_LABELS)).toHaveLength(19);

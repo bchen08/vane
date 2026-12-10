@@ -28,7 +28,7 @@ export const STAGES: StageDef[] = [
     kinds: ['screen'],
   },
   {
-    id: 6, key: 'handoff', name: 'Hand off', question: 'Could an agent build this without asking you anything?',
+    id: 6, key: 'handoff', name: 'Hand off', question: 'Are you ready to build?',
     hint: 'Name what the app has to remember and the rules it must keep, then let a coding agent read it and answer what it asks.',
     kinds: ['data', 'rule'],
   },

@@ -21,7 +21,7 @@ These follow from the pitch. Code, UI copy and tests must all preserve them. If 
 2. **The tick is for good.** An inked AI mark carries a margin *tick* forever — through edits, branch moves, exports and replay. Rewording an AI mark adds "reworded"; it never removes the tick. (The tick marks what the AI proposed. The student's own words never carry one, however they reached the page — typed, pasted or spoken.)
 3. **Pencil never reaches the agent.** The spec, every export and everything a coding agent can read is compiled *only* from ink on the living line. Pencil, erased marks and pruned branches are excluded from the spec (pruned branches appear only in the decision record — `DECISIONS.md` and `vane-provenance.json` — as dropped alternatives with their reason; never in the spec text, the agent channel or the MCP server).
 4. **Every alternative is a branch.** To drop one, the student prunes it with a sentence saying why. A cut branch stays on the tree, readable, forever. A cut can be reversed only by *regrafting* with a reason — also on the record.
-5. **Six stages**, from "What do you keep noticing?" to "Could an agent build this without asking you anything?". Each stage has **checks that pass or fail purely on what is on the page** (deterministic functions of the tree — never an AI judgement). The checks are the rubric.
+5. **Six stages**, from "What do you keep noticing?" to "Are you ready to build?". Each stage has **checks that pass or fail purely on what is on the page** (deterministic functions of the tree — never an AI judgement). The checks are the rubric.
 6. **The agent's questions come back onto the sheet.** Answering them is the student's job: the pencil is put away for agent questions (the AI never drafts those answers). An agent's question cannot be rubbed out or reworded — only answered.
 7. **The record is append-only.** Every step is an event saved to the server as it happens, hash-chained so history cannot be edited afterwards without detection. Clients never set timestamps or actors.
 8. **Vane sees only its own AI.** Anything typed, pasted or spoken in counts as the student's. Vane does not detect AI text, capture keystrokes, keep audio, score "human-likeness", or watch focus/tab activity.
@@ -53,7 +53,7 @@ Agentic coding tools already turn a person's answers to a string of questions in
 
 ## 3. Feature set (v1)
 
-**Names on the page (5 Dec 2026).** The AI inside Vane that drafts when the student asks is called **the agent** on the page, in the record and in the exports — "Agent" as the panel's title and as the tag on a mark it wrote. It is a working name, at the owner's request, and it lives in one place: `HELPER` in `shared/names.ts`. *Pencil* is not a name: it is the state of a mark. The agent writes *in pencil*, a mark is "in pencil" until it is inked, a "pencil mark" is a mark in that state — those words stay (invariant 1). The agent that builds from the spec at hand-off is a different thing and is always **the coding agent** on the page (`BUILDER`), so the two are never confused; only the page-six question keeps the pitch's own wording ("Could an agent build this without asking you anything?"). In this file, prose that says "the pencil" for the helper — the pencil's moves, the pencil is put away — means the agent; every sentence quoted from the page uses the page's words. Code identifiers (`state:'pencil'`, `card.pencilled`, `aiRole:'agent'` for a coding agent's question, `PencilBar`) are unchanged.
+**Names on the page (5 Dec 2026).** The AI inside Vane that drafts when the student asks is called **the agent** on the page, in the record and in the exports — "Agent" as the panel's title and as the tag on a mark it wrote. It is a working name, at the owner's request, and it lives in one place: `HELPER` in `shared/names.ts`. *Pencil* is not a name: it is the state of a mark. The agent writes *in pencil*, a mark is "in pencil" until it is inked, a "pencil mark" is a mark in that state — those words stay (invariant 1). The agent that builds from the spec at hand-off is a different thing and is always **the coding agent** on the page (`BUILDER`), so the two are never confused. The page-six question names neither: "Are you ready to build?" (10 Dec 2026, at the owner's request; it used to keep the pitch's own wording, "Could an agent build this without asking you anything?"). In this file, prose that says "the pencil" for the helper — the pencil's moves, the pencil is put away — means the agent; every sentence quoted from the page uses the page's words. Code identifiers (`state:'pencil'`, `card.pencilled`, `aiRole:'agent'` for a coding agent's question, `PencilBar`) are unchanged.
 
 ### 3.1 First order — the pitch
 - **The sheet.** A paper sheet, one page per stage. The student writes marks (cards) directly in ink.
@@ -172,7 +172,7 @@ Stages 1–4 are the same for every project but a coding problem (below). Stage 
 
 Rules (ink in the tip's view): *covered* — ≥1 feature and each `feature` id appears in some use's `shows` · *one-start* — exactly one use with `isStart` · *every-example* — ≥1 use and every use has ≥1 `example` child · *every-guard* — ≥1 use and every use has ≥1 `guard` child · *some-guard* — ≥1 `guard`. Where a project has no start (`library`, `extension`) `isStart` is ignored and never offered.
 
-**A coding problem** (`problem`) is the one project that also words stages 1–4 its own way — `ProjectDef.words` (`ProjectWords` in `shared/stages.ts`). The stage names, the kinds, the check ids, the rules and the points are exactly the other projects'; only what the page calls things changes, so every check is still a pure function of the tree. The first and the last question are the pitch's and never change.
+**A coding problem** (`problem`) is the one project that also words stages 1–4 its own way — `ProjectDef.words` (`ProjectWords` in `shared/stages.ts`). The stage names, the kinds, the check ids, the rules and the points are exactly the other projects'; only what the page calls things changes, so every check is still a pure function of the tree. The first and the last question are the same on every project and never change.
 
 | stage | what the page asks on a coding problem | kinds, as labelled | checks, as worded |
 |---|---|---|---|
@@ -181,7 +181,7 @@ Rules (ink in the tip's view): *covered* — ≥1 feature and each `feature` id 
 | 3 Approaches | What are two ways to go at it? — each a branch; costs in time and memory | `approach` · `tradeoff` cost | unchanged |
 | 4 Shape | What does it do, and when is each part done? | `feature` → "step" · `done` done when · `cut` → "not handling" | At least three steps · Every step has a "done when" · Something left out on purpose |
 | 5 Sketch | What would you try it on, and what should come back? | `use` → "case" (an input, set in mono) · `example` → "should give" · `guard` → "would catch" | (table above) |
-| 6 Hand off | Could an agent build this without asking you anything? | `data` → "keeps" (what it keeps while it runs) · `rule` | What it keeps while it runs is named · … |
+| 6 Hand off | Are you ready to build? | `data` → "keeps" (what it keeps while it runs) · `rule` | What it keeps while it runs is named · … |
 
 `featureWords(project)` is what a feature is called (`step` / `steps` here), and check details use it ("2 of 3 steps have one", "1 of 2 cases says what should come back"). `specHeading(section, project)` names the spec's sections (Who needs it · What was noticed about the problem · Worked by hand · Right when · Steps · Not handling · Cases · What it keeps while it runs). Vane still does not run code: the cases are what the student says should come back, and they travel to the coding agent as the tests to pass. A fixed coding problem is given the usual way (§4.5): the problem sentence, who needs the answer and the limits as given marks, the full statement in the brief.
 
@@ -277,7 +277,7 @@ State is always `replay(events)`. The same reducer runs on server (validation), 
 | 3 | approaches | Approaches | What are two ways to go at it? |
 | 4 | shape | Shape | What does it do, and when is each part done? |
 | 5 | sketch | Sketch | What does someone see? *(app — other projects ask something else, §4.6)* |
-| 6 | handoff | Hand off | Could an agent build this without asking you anything? |
+| 6 | handoff | Hand off | Are you ready to build? |
 
 Checks (id · label · rule; all computed over ink in the tip's view unless noted; default points in brackets, total 100):
 - `s1.three-noticed` · Three things noticed · ≥3 `observation` [5]

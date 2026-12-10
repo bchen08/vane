@@ -790,7 +790,7 @@ const frameD = said(() => page.stageDef(2, 'problem'));
 ok('a3: the Frame page asks the problem\'s own question', !!frameD && frameD.question !== said(() => page.stageDef(2, 'app').question) && /asked/.test(frameD.question), JSON.stringify(frameD));
 ok('a3: …and the first and the last question stay the same six-stage walk',
   said(() => page.stagesFor('problem').length) === 6 && said(() => page.stageDef(1, 'problem').question) === 'What do you keep noticing?'
-    && said(() => page.stageDef(6, 'problem').question) === 'Could an agent build this without asking you anything?',
+    && said(() => page.stageDef(6, 'problem').question) === 'Are you ready to build?',
   JSON.stringify(said(() => page.stagesFor('problem').map((x) => x.question))));
 const linesD = ['today', 'signal', 'feature', 'cut', 'use', 'example', 'guard'].map((k) => said(() => page.kindLabel(k, 'problem'))).join(' · ');
 ok('a3: the lines are called what someone solving a problem calls them', linesD === 'by hand · right when · step · not handling · case · should give · would catch', linesD);
