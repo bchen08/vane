@@ -2,7 +2,7 @@
  * What things are called on the page, in the record and in the exports. One place, so a name can change
  * without a hunt through the copy.
  *
- * HELPER — the AI inside Grove that drafts when the student asks (skeptic, sketcher, starter).
+ * HELPER — the AI inside Vane that drafts when the student asks (skeptic, sketcher, starter).
  * It has a name; what it writes still arrives *in pencil*, and "pencil" stays the word for that state of a
  * mark (CLAUDE.md §1, invariant 1). So: "the agent wrote this in pencil", never "the pencil wrote this".
  *

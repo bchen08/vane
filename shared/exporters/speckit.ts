@@ -1,7 +1,7 @@
 /**
- * Grove → GitHub Spec Kit (v1.4.x layout). Everything here is compiled from the Spec, i.e. ink on the living line.
+ * Vane → GitHub Spec Kit (v1.4.x layout). Everything here is compiled from the Spec, i.e. ink on the living line.
  */
-import type { FileMap, GroveEvent, Spec, TreeState } from '../types';
+import type { FileMap, VaneEvent, Spec, TreeState } from '../types';
 import { screensMarkdown, slugify, specLines, usesMarkdown } from '../spec';
 import { KIND_LABELS, featureWords, projectDef, specHeading } from '../stages';
 
@@ -16,7 +16,7 @@ export function sketchFileName(spec: Spec): string {
   return (spec.project ?? 'app') === 'app' ? 'screens.md' : `${slugify(projectDef(spec.project).sketch.section)}.md`;
 }
 
-export function exportDate(s: TreeState, events: GroveEvent[]): string {
+export function exportDate(s: TreeState, events: VaneEvent[]): string {
   const at = events?.[events.length - 1]?.at ?? s.lastAt ?? s.startedAt ?? '';
   return /^\d{4}-\d{2}-\d{2}/.test(at) ? at.slice(0, 10) : 'undated';
 }
@@ -38,7 +38,7 @@ function entity(text: string): { name: string; what: string } {
   return { name: noDot(words.slice(0, 4).join(' ')), what: t };
 }
 
-export function speckitFiles(spec: Spec, s: TreeState, events: GroveEvent[]): FileMap {
+export function speckitFiles(spec: Spec, s: TreeState, events: VaneEvent[]): FileMap {
   const date = exportDate(s, events);
   const dir = `specs/001-${spec.slug}`;
   const problem = spec.problem.map((l) => one(l.text)).join(' ') || spec.title;
@@ -135,7 +135,7 @@ export function speckitFiles(spec: Spec, s: TreeState, events: GroveEvent[]): Fi
       ? `- What about “${noDot(c.text)}”? The solution does not handle it, on purpose; do not build it.`
       : `- What happens when someone expects “${noDot(c.text)}”? It was left out on purpose; do not build it.`)),
   ];
-  md.push(...(edges.length ? edges : ['- None were written down. If you meet one, ask through the Grove channel (see AGENTS.md) instead of guessing.']), '');
+  md.push(...(edges.length ? edges : ['- None were written down. If you meet one, ask through the Vane channel (see AGENTS.md) instead of guessing.']), '');
 
   md.push('## Requirements *(mandatory)*', '', '### Functional Requirements', '');
   md.push(...(frs.length ? frs : [`- [NEEDS CLARIFICATION: no ${fOne} has a “done when” in ink yet]`]), '');
@@ -172,17 +172,17 @@ export function speckitFiles(spec: Spec, s: TreeState, events: GroveEvent[]): Fi
       title: `Every ${sketch.one} is a test`,
       body: `Each ${sketch.one} in \`${sketchFile}\` names an input and says exactly what the function should give for it. Each one is a test the code must pass; the work is not finished until all of them do. A ${sketch.one} with nothing under “${capFirst(exampleLabel)}” is a question to ask.`,
     }] : []),
-    { title: 'Ask, never guess', body: 'When the spec is ambiguous or silent, stop and ask through the Grove channel described in AGENTS.md. A `[NEEDS CLARIFICATION]` marker is a question to ask, not a blank to fill in.' },
+    { title: 'Ask, never guess', body: 'When the spec is ambiguous or silent, stop and ask through the Vane channel described in AGENTS.md. A `[NEEDS CLARIFICATION]` marker is a question to ask, not a blank to fill in.' },
   ];
   const givenLines = specLines(spec).filter((l) => l.given).length;
   const constitution: string[] = [`# ${spec.title} Constitution`, '', '## Core Principles', ''];
   principles.forEach((p, i) => constitution.push(`### ${roman[i] ?? String(i + 1)}. ${p.title}`, '', p.body, ''));
   constitution.push(
     '## How this spec was made', '',
-    'This spec was grown in Grove. A student wrote it stage by stage; anything an AI proposed arrived in pencil and counted only once the student inked it.',
+    'This spec was grown in Vane. A student wrote it stage by stage; anything an AI proposed arrived in pencil and counted only once the student inked it.',
     `Only ink on the living line of the tree is in these files (${spec.inkCount} line${spec.inkCount === 1 ? '' : 's'}; ${spec.tickCount} first proposed by an AI${givenLines ? `; ${givenLines} given with the assignment` : ''}). Approaches that were cut are listed in DECISIONS.md with the reason they were cut.`, '',
     '## Governance', '',
-    'The spec is the authority. Changes to it are made by its author in Grove and re-exported, not edited here.', '',
+    'The spec is the authority. Changes to it are made by its author in Vane and re-exported, not edited here.', '',
     `**Version**: 1.0.0 | **Ratified**: ${date} | **Last Amended**: ${date}`, '',
   );
 
@@ -197,7 +197,7 @@ export function speckitFiles(spec: Spec, s: TreeState, events: GroveEvent[]): Fi
   // ── README.md ──
   const readme = [
     `# ${spec.title} — Spec Kit bundle`, '',
-    'Exported from Grove. The feature spec is already written; you start at planning.', '',
+    'Exported from Vane. The feature spec is already written; you start at planning.', '',
     '1. In an empty project folder run `specify init` and pick your coding agent.',
     '2. Copy this bundle over the project (it adds `.specify/memory/constitution.md` and `specs/001-' + spec.slug + '/`).',
     '3. In your agent run `/speckit-plan` (older agents: `/speckit.plan`).',
@@ -210,7 +210,7 @@ export function speckitFiles(spec: Spec, s: TreeState, events: GroveEvent[]): Fi
     '- `.specify/memory/constitution.md` — the rules that hold throughout',
     '- `DECISIONS.md` — each decision and whose it was, and the approaches that were dropped',
     '- `AGENTS.md` — how to ask the author a question instead of guessing',
-    '- `grove-provenance.json` — where each line came from', '',
+    '- `vane-provenance.json` — where each line came from', '',
   ].join('\n');
 
   return {

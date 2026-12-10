@@ -12,7 +12,7 @@
  *          Chidi's two versions of one idea; Eli keeping the simplest way on purpose; Dara mid-way with three
  *          ways still standing. Farah has no sheet there: it is the one left for whoever is shown the demo.
  *   · a5 — the practice sheet: a small app with the problem already chosen (whose turn is it to water the
- *          plants?), there to try Grove on. Who it happens to and the problem are given, every move of the
+ *          plants?), there to try Vane on. Who it happens to and the problem are given, every move of the
  *          agent is on from page two, and the brief is a six-step walk — say a line, poke holes, ask for a
  *          start, grow and cut a way, sketch, dry run. Ana's sheet is handed in, with marks said aloud and
  *          each of the agent's moves on its record; everyone else starts blank.
@@ -79,7 +79,7 @@ type History = (assignmentId: string, studentId: string) => unknown;
  * assignment id → student id → history script. Anyone without a script appears as "not started":
  * Farah on every assignment, everyone but Ana and Ben on the fixed brief, and Ana and Ben on the coding problem.
  * On Two Sum everyone has a sheet but Farah — hers is the blank one a demo is done on.
- * On the practice sheet only Ana has one: the other five are blank, for whoever wants to try Grove.
+ * On the practice sheet only Ana has one: the other five are blank, for whoever wants to try Vane.
  */
 const HISTORIES: Record<string, Record<string, History>> = {
   [IDS.assignment]: {
@@ -234,7 +234,7 @@ export function seed(): void {
         // its brief or project type changed since, and then the history cannot be told on it: that sheet is
         // left unstarted (grow has rolled back what it wrote) and everything else carries on.
         if (added.has(a.id)) throw err;
-        console.warn(`[grove:seed] ${studentId} on ${a.id} was left unstarted: ${err instanceof Error ? err.message : String(err)}`);
+        console.warn(`[vane:seed] ${studentId} on ${a.id} was left unstarted: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
     anchorSeededHandIns(a.id);
@@ -243,7 +243,7 @@ export function seed(): void {
 
 /**
  * A seeded hand-in never went through the LTI launch, so nothing sent its head hash to the LMS.
- * Record it the way a real hand-in does (AGS score, PendingManual, `grove-head:<hash>` in the comment)
+ * Record it the way a real hand-in does (AGS score, PendingManual, `vane-head:<hash>` in the comment)
  * so "Check the chain" has an anchor to compare against and the gradebook shows the hand-in.
  */
 function anchorSeededHandIns(assignmentId: string): void {
@@ -263,7 +263,7 @@ function anchorSeededHandIns(assignmentId: string): void {
       scoreMaximum: maxPoints,
       timestamp: row.submittedAt,
       // What a real hand-in sends: how long the record was at hand-in (marks for the defence come later).
-      comment: `grove-head:${headHash} events:${state.submitted?.seq ?? loadEvents(row.id).length}`,
+      comment: `vane-head:${headHash} events:${state.submitted?.seq ?? loadEvents(row.id).length}`,
     };
     db.prepare('INSERT INTO lms_scores (assignmentId, userId, json, at) VALUES (?, ?, ?, ?)')
       .run(assignmentId, row.studentId, JSON.stringify(score), row.submittedAt);

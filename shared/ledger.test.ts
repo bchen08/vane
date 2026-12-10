@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Branch, Card, GroveEvent, GroveEventBody, TreeState } from './types';
+import type { Branch, Card, VaneEvent, VaneEventBody, TreeState } from './types';
 import {
   callOrder, decisions, defenceMarks, defencePlan, defencePrompts, defenceSuggested, flagsFor, moveLabel, moveOf,
   sessionsOf, sumHelp, summarize,
@@ -82,10 +82,10 @@ function build(): TreeState {
   };
 }
 
-function ev(n: number, body: GroveEventBody, when = at(n)): GroveEvent {
+function ev(n: number, body: VaneEventBody, when = at(n)): VaneEvent {
   return { treeId: 'tree1', seq: n, at: when, actor: 'student', body, prev: n === 1 ? '' : `h${n - 1}`, hash: `h${n}` };
 }
-const events: GroveEvent[] = [
+const events: VaneEvent[] = [
   ev(1, { type: 'tree.planted', title: 'Flat Shopping', trunkId: 't' }),
   ev(2, { type: 'stage.entered', stage: 1 }),
   ev(3, { type: 'card.inked', cardId: 'sc' }, new Date(T0 + 200_000).toISOString()),
@@ -303,7 +303,7 @@ describe('exports', () => {
   it('every target ships its provenance', () => {
     for (const t of targets) {
       const files = exportFiles(t, build(), events);
-      expect(Object.keys(files)).toEqual(expect.arrayContaining(['DECISIONS.md', 'grove-provenance.json', 'AGENTS.md']));
+      expect(Object.keys(files)).toEqual(expect.arrayContaining(['DECISIONS.md', 'vane-provenance.json', 'AGENTS.md']));
       expect(files['DECISIONS.md']).toContain('taken from the AI');
       expect(files['DECISIONS.md']).toContain('AI proposed, I rewrote');
       // a line that began in pencil says what the agent did — reworded or taken as written
@@ -311,8 +311,8 @@ describe('exports', () => {
       expect(files['DECISIONS.md']).not.toMatch(/written down by|said aloud|spoken/i);
       expect(files['DECISIONS.md']).toContain('Fridge paper');
       expect(files['DECISIONS.md']).toContain('too slow');
-      expect(files['AGENTS.md']).toContain('grove_ask_question');
-      const prov = JSON.parse(files['grove-provenance.json']);
+      expect(files['AGENTS.md']).toContain('vane_ask_question');
+      const prov = JSON.parse(files['vane-provenance.json']);
       expect(prov.treeId).toBe('tree1');
       expect(prov.headHash).toBe('h7');
       expect(prov.lines.find((l: { cardId: string }) => l.cardId === 'sc')).toMatchObject({ whose: 'ai', move: 'sketcher', moveLabel: "Sketched from the author's features" });
@@ -367,9 +367,9 @@ describe('exports', () => {
 
   it('figma and record bundles have their files', () => {
     const fig = exportFiles('figma', build(), events);
-    expect(fig['grove-figma/wireframes/01-the-list.svg']).toContain('<svg');
-    expect(JSON.parse(fig['grove-figma/annotations.json']).length).toBeGreaterThan(0);
-    expect(fig['grove-figma/SPEC.md']).toContain('## Screen annotations');
+    expect(fig['vane-figma/wireframes/01-the-list.svg']).toContain('<svg');
+    expect(JSON.parse(fig['vane-figma/annotations.json']).length).toBeGreaterThan(0);
+    expect(fig['vane-figma/SPEC.md']).toContain('## Screen annotations');
     const rec = exportFiles('record', build(), events);
     expect(rec['record/events.jsonl'].trim().split('\n')).toHaveLength(events.length);
     expect(rec['record/RECORD.md']).toContain('Made 15 of 16 decisions.');

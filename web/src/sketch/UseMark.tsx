@@ -9,7 +9,7 @@
 import type { Card, TreeState } from '../../../shared/types';
 import { inkInView } from '../../../shared/view';
 import { projectDef } from '../../../shared/stages';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { Mark, StaticMark } from '../sheet/Mark';
 import { projectOf, textClassFor } from '../sheet/layout';
 import { Covers, StartFlag } from './ScreenMark';
@@ -17,8 +17,8 @@ import './sketch.css';
 
 export function UseMark(p: { card: Card; state: TreeState; leafId: string; readOnly?: boolean; highlight?: boolean }) {
   const { card, state, leafId } = p;
-  const storeCanWrite = useGrove((s) => s.canWrite);
-  const edit = useGrove((s) => s.edit);
+  const storeCanWrite = useVane((s) => s.canWrite);
+  const edit = useVane((s) => s.edit);
 
   const project = projectOf(state);
   const def = projectDef(project).sketch;

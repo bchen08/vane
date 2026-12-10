@@ -17,11 +17,11 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { defaultSettings, maxPointsFor } from '../shared/checks';
-import type { AssignmentSettings, GroveEventBody, StartChunk } from '../shared/types';
+import type { AssignmentSettings, VaneEventBody, StartChunk } from '../shared/types';
 
 // The database path is read when server/db.ts is first imported, so set it before any import of it.
-const dir = mkdtempSync(path.join(tmpdir(), 'grove-start-test-'));
-process.env.GROVE_DB = path.join(dir, 'grove.db');
+const dir = mkdtempSync(path.join(tmpdir(), 'vane-start-test-'));
+process.env.VANE_DB = path.join(dir, 'vane.db');
 
 /** What the stand-in model will say next: the pieces it streams, a pause between them, and what it returns at the end. */
 const model = vi.hoisted(() => ({
@@ -94,7 +94,7 @@ beforeAll(async () => {
   app.use(cookieParser());
   app.use(helpRouter);
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    res.status(err instanceof ev.GroveError ? err.status : 500).json({ error: (err as Error)?.message ?? 'Something went wrong.' });
+    res.status(err instanceof ev.VaneError ? err.status : 500).json({ error: (err as Error)?.message ?? 'Something went wrong.' });
   });
   server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -114,9 +114,9 @@ beforeAll(async () => {
   const sid = randomBytes(24).toString('hex');
   dbm.db.prepare('INSERT INTO sessions (id, json, createdAt) VALUES (?, ?, ?)')
     .run(sid, JSON.stringify({ userId: 'u_sam', role: 'student', assignmentId: 'a_start', via: 'dev' }), new Date().toISOString());
-  cookie = `grove_sid=${sid}`;
+  cookie = `vane_sid=${sid}`;
 
-  const written: GroveEventBody[] = [
+  const written: VaneEventBody[] = [
     { type: 'card.written', card: { id: 's_o1', stage: 1, kind: 'observation', text: 'Handover is said aloud in the corridor and half of it is lost' } },
     { type: 'card.written', card: { id: 's_pr', stage: 2, kind: 'problem', text: 'Nurses coming on shift miss what changed for a patient overnight because handover is spoken once' } },
     { type: 'card.written', card: { id: 's_td', stage: 2, kind: 'today', text: 'They scribble on the back of a glove box' } },

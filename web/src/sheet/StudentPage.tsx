@@ -1,7 +1,7 @@
 import { HELPER } from '../../../shared/names';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { leafOnScreen, useGrove } from '../lib/store';
+import { leafOnScreen, useVane } from '../lib/store';
 import { saveDrafts } from '../lib/drafts';
 import { Boundary, DeskNote } from '../ui/Boundary';
 import { Cross } from '../ui/icons';
@@ -15,9 +15,9 @@ import { PencilBar } from './PencilBar';
 import { waysAt } from './alternatives';
 
 function SheetTitle() {
-  const title = useGrove((s) => s.state?.title ?? s.meta?.title ?? '');
-  const canWrite = useGrove((s) => s.canWrite);
-  const act = useGrove((s) => s.act);
+  const title = useVane((s) => s.state?.title ?? s.meta?.title ?? '');
+  const canWrite = useVane((s) => s.canWrite);
+  const act = useVane((s) => s.act);
   const [draft, setDraft] = useState<string | null>(null);
   if (!canWrite) return <span className="bar-title">{title || 'Untitled sheet'}</span>;
   const commit = () => {
@@ -60,15 +60,15 @@ function SheetStatus(p: { submitted: string | null; canWrite: boolean; saving: b
  */
 export default function StudentPage() {
   const { treeId } = useParams();
-  const loaded = useGrove((s) => !!s.state && s.meta?.id === treeId);
-  const submitted = useGrove((s) => s.state?.submitted?.at ?? s.meta?.submittedAt ?? null);
-  const canWrite = useGrove((s) => s.canWrite);
-  const error = useGrove((s) => s.error);
-  const saving = useGrove((s) => s.busy.saving);
-  const loadTree = useGrove((s) => s.loadTree);
-  const loadMe = useGrove((s) => s.loadMe);
+  const loaded = useVane((s) => !!s.state && s.meta?.id === treeId);
+  const submitted = useVane((s) => s.state?.submitted?.at ?? s.meta?.submittedAt ?? null);
+  const canWrite = useVane((s) => s.canWrite);
+  const error = useVane((s) => s.error);
+  const saving = useVane((s) => s.busy.saving);
+  const loadTree = useVane((s) => s.loadTree);
+  const loadMe = useVane((s) => s.loadMe);
   /** ways fork on the page being shown: it is laid out in columns, and may grow wider */
-  const wide = useGrove((s) => {
+  const wide = useVane((s) => {
     const on = leafOnScreen(s);
     return !!(s.state && on && waysAt(s.state, on.leafId, s.stage));
   });
@@ -79,7 +79,7 @@ export default function StudentPage() {
     if (!treeId) return;
     setFailed(null);
     loadTree(treeId).catch((e: unknown) => setFailed(e instanceof Error ? e.message : 'This sheet could not be opened.'));
-    if (!useGrove.getState().me) loadMe().catch(() => undefined);
+    if (!useVane.getState().me) loadMe().catch(() => undefined);
   }, [treeId, loadTree, loadMe]);
 
   // Leaving the sheet — for the spec, the record, the browser's back — is a turned page too: what is typed on it is
@@ -113,7 +113,7 @@ export default function StudentPage() {
             {error ? (
               <p className="note note--error sheet-error" role="alert">
                 <span>{error}</span>
-                <button type="button" className="icon-btn" aria-label="Dismiss" title="Dismiss" onClick={() => useGrove.setState({ error: null })}><Cross size={14} /></button>
+                <button type="button" className="icon-btn" aria-label="Dismiss" title="Dismiss" onClick={() => useVane.setState({ error: null })}><Cross size={14} /></button>
               </p>
             ) : null}
             {brief.text && !brief.beside ? <Boundary quiet what="The brief"><Brief brief={brief} /></Boundary> : null}

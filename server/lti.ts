@@ -1,5 +1,5 @@
 /**
- * Grove as an LTI 1.3 TOOL: third-party-initiated login, launch validation, public JWKS, and
+ * Vane as an LTI 1.3 TOOL: third-party-initiated login, launch validation, public JWKS, and
  * AGS score passback. It knows the platform only through PLATFORM (server/keys.ts) — issuer,
  * client id, deployment id and three URLs — and talks to it only over the protocol.
  */
@@ -47,11 +47,11 @@ function errorPage(res: Response, status: number, what: string): void {
   const back = `${PLATFORM.issuer}`;
   res.status(status).type('html').set('Cache-Control', 'no-store').send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grove could not open</title>
+<title>Vane could not open</title>
 <style>body{margin:0;background:#f6f3ec;color:#1c2333;font:17px/1.55 Georgia,"Times New Roman",serif}
 main{max-width:34rem;margin:14vh auto 0;padding:0 1.5rem}h1{font-size:1.5rem;font-weight:500;margin:0 0 .75rem}
 p{margin:.5rem 0}.what{border-left:2px solid #a4532a;padding-left:.9rem;margin:1rem 0}a{color:inherit}</style></head>
-<body><main><h1>Grove could not open from ${esc(PLATFORM.name)}.</h1>
+<body><main><h1>Vane could not open from ${esc(PLATFORM.name)}.</h1>
 <p class="what">${esc(what)}</p>
 <p>Go back to <a href="${esc(back)}">${esc(PLATFORM.name)}</a> and open the assignment again.</p></main></body></html>`);
 }
@@ -83,12 +83,12 @@ function login(req: Request, res: Response): void {
   const clientId = param(req, 'client_id');
   const deployment = param(req, 'lti_deployment_id');
   if (!iss) return errorPage(res, 400, 'The login request did not say which LMS it came from (no iss).');
-  if (iss !== PLATFORM.issuer) return errorPage(res, 400, `This LMS (${iss}) is not one Grove is registered with.`);
-  if (clientId && clientId !== PLATFORM.clientId) return errorPage(res, 400, 'The login request named a client_id Grove does not recognise.');
-  if (deployment && deployment !== PLATFORM.deploymentId) return errorPage(res, 400, 'The login request named a deployment Grove does not recognise.');
+  if (iss !== PLATFORM.issuer) return errorPage(res, 400, `This LMS (${iss}) is not one Vane is registered with.`);
+  if (clientId && clientId !== PLATFORM.clientId) return errorPage(res, 400, 'The login request named a client_id Vane does not recognise.');
+  if (deployment && deployment !== PLATFORM.deploymentId) return errorPage(res, 400, 'The login request named a deployment Vane does not recognise.');
   if (!loginHint) return errorPage(res, 400, 'The login request did not say who is signing in (no login_hint).');
   if (!target) return errorPage(res, 400, 'The login request did not say what to open (no target_link_uri).');
-  if (target !== TOOL.launchUrl) return errorPage(res, 400, 'The login request asked for a target_link_uri that is not Grove\'s launch address.');
+  if (target !== TOOL.launchUrl) return errorPage(res, 400, 'The login request asked for a target_link_uri that is not Vane\'s launch address.');
 
   sweep();
   const state = randomBytes(24).toString('base64url');
@@ -147,19 +147,19 @@ ltiRouter.post('/lti/launch', form, async (req, res) => {
       return errorPage(res, 401, `The id_token from ${PLATFORM.name} did not verify: ${(e as Error).message}.`);
     }
     if (Array.isArray(claims.aud) && claims.aud.length > 1 && claims.azp !== PLATFORM.clientId) {
-      return errorPage(res, 401, 'The id_token is addressed to several tools and does not name Grove as the authorised party.');
+      return errorPage(res, 401, 'The id_token is addressed to several tools and does not name Vane as the authorised party.');
     }
 
     // nonce: the one we issued with this state, never seen before
     const nonce = str(claims.nonce);
-    if (!nonce || nonce !== issued.nonce) return errorPage(res, 401, 'The id_token nonce is not the one Grove issued for this launch.');
+    if (!nonce || nonce !== issued.nonce) return errorPage(res, 401, 'The id_token nonce is not the one Vane issued for this launch.');
     if (usedNonces.has(nonce)) return errorPage(res, 401, 'This id_token has already been used.');
     usedNonces.set(nonce, Date.now() + 60 * 60_000);
 
     // LTI claims
     const lti = (name: string) => claims[`${LTI_CLAIM}${name}`];
-    if (lti('deployment_id') !== PLATFORM.deploymentId) return errorPage(res, 401, 'The launch came from a deployment Grove is not installed in.');
-    if (lti('message_type') !== 'LtiResourceLinkRequest') return errorPage(res, 400, 'Grove only opens resource-link launches (message_type was not LtiResourceLinkRequest).');
+    if (lti('deployment_id') !== PLATFORM.deploymentId) return errorPage(res, 401, 'The launch came from a deployment Vane is not installed in.');
+    if (lti('message_type') !== 'LtiResourceLinkRequest') return errorPage(res, 400, 'Vane only opens resource-link launches (message_type was not LtiResourceLinkRequest).');
     if (lti('version') !== '1.3.0') return errorPage(res, 400, 'The launch is not LTI version 1.3.0.');
     const sub = str(claims.sub);
     if (!sub) return errorPage(res, 400, 'The launch did not say who is signing in (no sub).');
@@ -169,10 +169,10 @@ ltiRouter.post('/lti/launch', form, async (req, res) => {
       || /membership\/Instructor#/.test(r));
     const role: Role = teaches ? 'instructor' : 'student';
 
-    const assignmentId = str(obj(lti('custom')).grove_assignment) || str(obj(lti('resource_link')).id);
+    const assignmentId = str(obj(lti('custom')).vane_assignment) || str(obj(lti('resource_link')).id);
     if (!assignmentId) return errorPage(res, 400, 'The launch did not say which assignment to open.');
     const assignment = getAssignment(assignmentId);
-    if (!assignment) return errorPage(res, 404, `Grove has no assignment called “${assignmentId}”.`);
+    if (!assignment) return errorPage(res, 404, `Vane has no assignment called “${assignmentId}”.`);
 
     const name = str(claims.name) || [str(claims.given_name), str(claims.family_name)].filter(Boolean).join(' ') || sub;
     upsertUser({ id: sub, name, email: str(claims.email), role });

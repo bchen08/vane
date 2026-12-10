@@ -1,5 +1,5 @@
 /**
- * Grove — the spec. Compiled ONLY from ink on the living line (CLAUDE.md §1 invariant 3).
+ * Vane — the spec. Compiled ONLY from ink on the living line (CLAUDE.md §1 invariant 3).
  * Pencil, erased marks, notes and pruned branches never reach it; pruned branches appear
  * only as dropped alternatives (name + the student's reason).
  */

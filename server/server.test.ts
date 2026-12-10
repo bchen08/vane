@@ -12,15 +12,15 @@ import { checkGiven, checkHelp, defaultSettings, givenCheckIds, maxPointsFor, ru
 import { callOrder, defenceMarks, defencePlan, defencePrompts, flagsFor, hasLook, sumHelp, summarize } from '../shared/ledger';
 import { forks, inkInView, livingLeaves } from '../shared/view';
 import type {
-  Assignment, AssignmentSettings, CheckResult, GivenMark, Grade, GroveEvent, GroveEventBody, HelpResponse, OrchardResponse, Role,
+  Assignment, AssignmentSettings, CheckResult, GivenMark, Grade, VaneEvent, VaneEventBody, HelpResponse, OrchardResponse, Role,
   StartChunk,
 } from '../shared/types';
 
 // The database path is read when server/db.ts is first imported, so set it before any import of it.
-const dir = mkdtempSync(path.join(tmpdir(), 'grove-test-'));
-process.env.GROVE_DB = path.join(dir, 'grove.db');
+const dir = mkdtempSync(path.join(tmpdir(), 'vane-test-'));
+process.env.VANE_DB = path.join(dir, 'vane.db');
 // The agent in these tests is always the offline engine, whatever key the machine happens to hold.
-process.env.GROVE_AI = 'offline';
+process.env.VANE_AI = 'offline';
 
 type Db = typeof import('./db');
 type Events = typeof import('./events');
@@ -102,7 +102,7 @@ describe('the record', () => {
     const before = ev.loadEvents(row.id).length;
     expect(() =>
       ev.appendEvents(row.id, 'student', [observation('c_three', 'Labels fall off'), { type: 'card.inked', cardId: 'c_does_not_exist' }]),
-    ).toThrow(ev.GroveError);
+    ).toThrow(ev.VaneError);
     expect(ev.loadEvents(row.id)).toHaveLength(before);
     expect(ev.loadState(row.id).cards['c_three']).toBeUndefined();
     expect(ev.verifyChain(row.id).ok).toBe(true);
@@ -142,17 +142,17 @@ describe('the record', () => {
     for (const body of [pencilled, { type: 'tree.submitted' }, { type: 'tree.reopened' }, { type: 'agent.asked' }, { type: 'tree.planted' }]) {
       let caught: unknown;
       try { ev.assertStudentBodies([observation('c_ok', 'Fine'), body]); } catch (err) { caught = err; }
-      expect(caught).toBeInstanceOf(ev.GroveError);
-      expect((caught as InstanceType<Events['GroveError']>).status).toBe(403);
+      expect(caught).toBeInstanceOf(ev.VaneError);
+      expect((caught as InstanceType<Events['VaneError']>).status).toBe(403);
     }
-    expect(() => ev.assertStudentBodies([])).toThrow(ev.GroveError);
-    expect(() => ev.assertStudentBodies('nope')).toThrow(ev.GroveError);
+    expect(() => ev.assertStudentBodies([])).toThrow(ev.VaneError);
+    expect(() => ev.assertStudentBodies('nope')).toThrow(ev.VaneError);
     expect(ev.assertStudentBodies([observation('c_ok', 'Fine')])).toHaveLength(1);
   });
 
   it('answers 404 for a tree that does not exist', () => {
     expect(() => ev.appendEvents('t_missing', 'student', [observation('c_x', 'x')])).toThrow(/does not exist/);
-    expect(() => ev.verifyChain('t_missing')).toThrow(ev.GroveError);
+    expect(() => ev.verifyChain('t_missing')).toThrow(ev.VaneError);
   });
 });
 
@@ -245,7 +245,7 @@ describe('a sheet started on a fixed brief', () => {
     ]);
     expect(added).toHaveLength(4);
     // …but not a screen: this sheet is a command-line tool.
-    const screen: GroveEventBody = { type: 'card.written', card: { id: 'c_scr', stage: 5, kind: 'screen', text: 'Rota', wire: { device: 'phone', els: [] } } };
+    const screen: VaneEventBody = { type: 'card.written', card: { id: 'c_scr', stage: 5, kind: 'screen', text: 'Rota', wire: { device: 'phone', els: [] } } };
     expect(thrown(() => ev.appendEvents(row.id, 'student', [screen])).status).toBe(400);
     expect(ev.verifyChain(row.id).ok).toBe(true);
   });
@@ -287,11 +287,11 @@ describe('assignment settings: project and given marks', () => {
     expect(inst.readSettings({ given: [] }, current()).given).toEqual([]);
   });
 
-  it('refuses a kind of project Grove does not know', () => {
+  it('refuses a kind of project Vane does not know', () => {
     for (const project of ['spaceship', '', 7, null]) {
       const err = thrown(() => inst.readSettings({ project }, current()));
       expect(err.status).toBe(400);
-      expect(err.message).toBe('Grove does not know that kind of project.');
+      expect(err.message).toBe('Vane does not know that kind of project.');
     }
   });
 
@@ -1044,7 +1044,7 @@ describe('the demo course', () => {
     expect(steps[4]).toMatch(/sketch/);
     expect(steps[5]).toMatch(/dry run/);
 
-    // One sheet, Ana's, handed in. Everyone else is blank: five sheets left to try Grove on.
+    // One sheet, Ana's, handed in. Everyone else is blank: five sheets left to try Vane on.
     const rows = dbm.listTreeRows(IDS.assignment5);
     expect(rows.map((r) => `${r.studentId} ${!!r.submittedAt} ${!!r.lmsAnchorHash}`)).toEqual(['u-ana true true']);
     for (const studentId of IDS.students.filter((id) => id !== 'u-ana')) expect(dbm.getTreeFor(IDS.assignment5, studentId)).toBeNull();
@@ -1179,7 +1179,7 @@ describe('the ladder of help and the defence', () => {
   const call = async (who: string, method: string, url: string, body?: unknown): Promise<Reply> => {
     const res = await fetch(base + url, {
       method,
-      headers: { cookie: `grove_sid=${who}`, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
+      headers: { cookie: `vane_sid=${who}`, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const text = await res.text();
@@ -1188,7 +1188,7 @@ describe('the ladder of help and the defence', () => {
     return { status: res.status, json, text, type: res.headers.get('content-type') ?? '' };
   };
   const post = (who: string, url: string, body?: unknown) => call(who, 'POST', url, body ?? {});
-  const write = (bodies: GroveEventBody[]) => post(sid.cy, `/api/trees/${treeId}/events`, { bodies });
+  const write = (bodies: VaneEventBody[]) => post(sid.cy, `/api/trees/${treeId}/events`, { bodies });
   const settingsNow = (): AssignmentSettings => dbm.getAssignment('a_help')!.settings;
   const setSettings = (change: (s: AssignmentSettings) => void): void => {
     const a = dbm.getAssignment('a_help')!;
@@ -1196,7 +1196,7 @@ describe('the ladder of help and the defence', () => {
     dbm.upsertAssignment({ ...a, maxPoints: maxPointsFor(a.settings) });
   };
   const chunksOf = (r: Reply): StartChunk[] => r.text.split('\n').filter(Boolean).map((line) => JSON.parse(line) as StartChunk);
-  const typesOf = (events: GroveEvent[]): string[] => events.map((e) => e.body.type);
+  const typesOf = (events: VaneEvent[]): string[] => events.map((e) => e.body.type);
 
   beforeAll(async () => {
     const { treesRouter } = await import('./routes/trees');
@@ -1211,7 +1211,7 @@ describe('the ladder of help and the defence', () => {
     app.use(helpRouter);
     app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
       const e = err as { status?: number; message?: string };
-      res.status(err instanceof ev.GroveError ? err.status : 500).json({ error: e?.message ?? 'Something went wrong.' });
+      res.status(err instanceof ev.VaneError ? err.status : 500).json({ error: e?.message ?? 'Something went wrong.' });
     });
     server = await new Promise<Server>((resolve) => {
       const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -1287,7 +1287,7 @@ describe('the ladder of help and the defence', () => {
     expect(out.openers).toBeUndefined();
     expect('questions' in out).toBe(false);
 
-    // Grove's own library answers where the instructor gave none, and it is not about the student's project.
+    // Vane's own library answers where the instructor gave none, and it is not about the student's project.
     const lib = await post(sid.cy, `/api/trees/${treeId}/help`, { leafId: tip, stage: 4, kind: 'feature', rung: 2 });
     expect(lib.status).toBe(200);
     expect(lib.json.example).toMatchObject({ own: false });
@@ -1542,11 +1542,11 @@ describe('the ladder of help and the defence', () => {
     expect(now.status).toBe(200);
 
     // Nobody can put the scribe's pencil on a sheet any more — not a student's request, not the server's own actor.
-    const scribed: GroveEventBody = { type: 'card.pencilled', role: 'scribe', card: { id: 'd_fake', stage: 1, kind: 'observation', text: 'Written down for me' } };
+    const scribed: VaneEventBody = { type: 'card.pencilled', role: 'scribe', card: { id: 'd_fake', stage: 1, kind: 'observation', text: 'Written down for me' } };
     expect((await post(sid.dee, events, { bodies: [scribed] })).status).toBe(403);
     let caught: unknown;
     try { ev.appendEvents(dee, 'ai', [scribed]); } catch (err) { caught = err; }
-    expect(caught).toBeInstanceOf(ev.GroveError);
+    expect(caught).toBeInstanceOf(ev.VaneError);
     expect((caught as Error).message).toBe('The agent no longer writes down what you say. Say it on the line: it is yours.');
     expect(ev.loadState(dee).cards.d_fake).toBeUndefined();
   });

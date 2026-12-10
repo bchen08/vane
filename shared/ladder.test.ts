@@ -1,12 +1,12 @@
 /**
- * Grove — help on an empty line and the defence (CLAUDE.md §4.7, §4.8), pinned as black-box rules of the
+ * Vane — help on an empty line and the defence (CLAUDE.md §4.7, §4.8), pinned as black-box rules of the
  * shared code: which lines a student can be stuck on, what an ask records (and that nothing is gated behind
  * anything else), what each pencil move may write, how a start is inked, who records the defence, and what
  * the settings default to. Every tree here is built the way the server builds one: validate, then apply.
  */
 import { describe, expect, it } from 'vitest';
 import type {
-  Actor, AiRole, AssignmentSettings, CardKind, GroveEvent, GroveEventBody, HelpRung, NewCard, ProjectType, StageId,
+  Actor, AiRole, AssignmentSettings, CardKind, VaneEvent, VaneEventBody, HelpRung, NewCard, ProjectType, StageId,
   TreeState, Wire,
 } from './types';
 import { PROJECT_TYPES, STAGE_IDS, STUDENT_EVENT_TYPES } from './types';
@@ -19,18 +19,18 @@ import { compileSpec, specMarkdown } from './spec';
 // ───────────────────────── a scripted history ─────────────────────────
 
 class Sim {
-  events: GroveEvent[] = [];
+  events: VaneEvent[] = [];
   state: TreeState = emptyTree('ladder1');
   /** Validate (must be accepted) and apply. */
-  do(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  do(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const why = validate(this.state, body, actor);
     if (why !== null) throw new Error(`setup: ${actor} ${body.type} was rejected: ${why}`);
     return this.force(body, actor);
   }
   /** Apply without validating — what the reducer does with a step nobody checked. */
-  force(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  force(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const seq = this.events.length + 1;
-    const e: GroveEvent = {
+    const e: VaneEvent = {
       treeId: 'ladder1', seq, at: new Date(Date.UTC(2026, 11, 1, 9, 0, seq)).toISOString(), actor, body,
       prev: seq === 1 ? '' : 'h' + (seq - 1), hash: 'h' + seq,
     };
@@ -38,7 +38,7 @@ class Sim {
     this.state = apply(this.state, e);
     return e;
   }
-  why(body: GroveEventBody, actor: Actor = 'student'): string | null {
+  why(body: VaneEventBody, actor: Actor = 'student'): string | null {
     return validate(this.state, body, actor);
   }
   write(id: string, stage: StageId, kind: CardKind, text: string, extra: Partial<NewCard> = {}): void {
@@ -49,12 +49,12 @@ class Sim {
   }
   /** What only a record made before speaking was writing can hold: the retired scribe's pencil. Forced — validate() refuses it now. */
   dictated(id: string, stage: StageId, kind: CardKind, text: string, extra: Partial<NewCard> = {}): void {
-    const body: GroveEventBody = { type: 'card.pencilled', card: { id, stage, kind, text, ...extra }, role: 'scribe' };
+    const body: VaneEventBody = { type: 'card.pencilled', card: { id, stage, kind, text, ...extra }, role: 'scribe' };
     expect(this.why(body, 'ai')).toBe(SAY_IT_ON_THE_LINE);
     this.force(body, 'ai');
   }
   /** Rungs 1 and 2: the student asks the page, saying truthfully whether they already have one of their own. */
-  ask(stage: StageId, kind: CardKind, rung: 1 | 2 = 1): GroveEvent {
+  ask(stage: StageId, kind: CardKind, rung: 1 | 2 = 1): VaneEvent {
     return this.do(ask(stage, kind, rung, hasOwn(this.state, this.state.tip, stage, kind)));
   }
   /** Rung 3 as the server writes it: the ask, the request, then one pencilled start — all from the agent. */
@@ -66,10 +66,10 @@ class Sim {
   }
 }
 
-const ask = (stage: StageId, kind: CardKind, rung: HelpRung, hadOwn = false): GroveEventBody =>
+const ask = (stage: StageId, kind: CardKind, rung: HelpRung, hadOwn = false): VaneEventBody =>
   ({ type: 'help.asked', stage, kind, rung, hadOwn });
-const starter = (card: NewCard): GroveEventBody => ({ type: 'card.pencilled', card, role: 'starter' });
-const pencilled = (card: NewCard, role: AiRole): GroveEventBody => ({ type: 'card.pencilled', card, role });
+const starter = (card: NewCard): VaneEventBody => ({ type: 'card.pencilled', card, role: 'starter' });
+const pencilled = (card: NewCard, role: AiRole): VaneEventBody => ({ type: 'card.pencilled', card, role });
 
 const wire3: Wire = {
   device: 'phone',
@@ -292,7 +292,7 @@ describe('help.asked — one ask on the ladder', () => {
     const sim = sheet();
     expect(sim.why(ask(4, 'feature', 1, true))).toBe(NOT_THE_PAGE);
     expect(sim.why(ask(4, 'feature', 1, false))).toBeNull();
-    expect(sim.why({ type: 'help.asked', stage: 4, kind: 'feature', rung: 1 } as unknown as GroveEventBody)).toBe(NOT_THE_PAGE);
+    expect(sim.why({ type: 'help.asked', stage: 4, kind: 'feature', rung: 1 } as unknown as VaneEventBody)).toBe(NOT_THE_PAGE);
     expect(sim.why(ask(4, 'feature', 1, 'no' as unknown as boolean))).toBe(NOT_THE_PAGE);
     sim.write('f1', 4, 'feature', 'See whose turn it is tonight');
     expect(sim.why(ask(4, 'feature', 1, false))).toBe(NOT_THE_PAGE);
@@ -752,7 +752,7 @@ describe('what each pencil move may write (§4.7)', () => {
       expect(sim.why(pencilled(answer, role), 'ai'), role).toEqual(expect.any(String));
     }
     expect(sim.why(pencilled(answer, 'scribe'), 'ai')).toBe("The agent does not help with the coding agent's questions. They are yours to answer.");
-    expect(sim.why(pencilled({ id: 'x', stage: 4, kind: 'feature', text: 'Swap a turn' }, 'ghost' as AiRole), 'ai')).toBe('Grove does not know that move.');
+    expect(sim.why(pencilled({ id: 'x', stage: 4, kind: 'feature', text: 'Swap a turn' }, 'ghost' as AiRole), 'ai')).toBe('Vane does not know that move.');
     // an agent's questions arrive through agent.asked; pencilled under its name, only a question would pass
     expect(sim.why(pencilled({ id: 'x', stage: 4, kind: 'feature', text: 'Swap a turn' }, 'agent'), 'ai')).toEqual(expect.any(String));
   });
@@ -762,8 +762,8 @@ describe('what each pencil move may write (§4.7)', () => {
 
 describe('defence.recorded — how a defence prompt went, in person (§4.8)', () => {
   const PROMPT = 'You asked for a starting idea on the Approaches page and inked it. What would you have tried otherwise?';
-  const mark = (outcome = 'explained', extra: Record<string, unknown> = {}): GroveEventBody =>
-    ({ type: 'defence.recorded', prompt: PROMPT, outcome, ...extra }) as GroveEventBody;
+  const mark = (outcome = 'explained', extra: Record<string, unknown> = {}): VaneEventBody =>
+    ({ type: 'defence.recorded', prompt: PROMPT, outcome, ...extra }) as VaneEventBody;
 
   it('is the instructor\'s to record — never the student\'s, the agent\'s or a coding agent\'s', () => {
     const sim = sheet();
@@ -806,11 +806,11 @@ describe('defence.recorded — how a defence prompt went, in person (§4.8)', ()
     const sim = sheet();
     for (const outcome of ['explained', 'with-help', 'could-not']) expect(sim.why(mark(outcome), 'instructor'), outcome).toBeNull();
     for (const outcome of ['passed', 'withHelp', 'EXPLAINED', '', undefined, null, 3]) {
-      const body = { type: 'defence.recorded', prompt: PROMPT, outcome } as unknown as GroveEventBody;
+      const body = { type: 'defence.recorded', prompt: PROMPT, outcome } as unknown as VaneEventBody;
       expect(sim.why(body, 'instructor'), String(outcome)).toEqual(expect.any(String));
     }
     for (const prompt of ['', '   ', undefined, 5]) {
-      expect(sim.why({ type: 'defence.recorded', prompt, outcome: 'explained' } as unknown as GroveEventBody, 'instructor'), String(prompt)).toEqual(expect.any(String));
+      expect(sim.why({ type: 'defence.recorded', prompt, outcome: 'explained' } as unknown as VaneEventBody, 'instructor'), String(prompt)).toEqual(expect.any(String));
     }
   });
 

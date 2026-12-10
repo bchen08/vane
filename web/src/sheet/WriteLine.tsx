@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { CardKind, GroveEventBody, NewCard, StageId } from '../../../shared/types';
+import type { CardKind, VaneEventBody, NewCard, StageId } from '../../../shared/types';
 import { newId } from '../../../shared/ids';
 import { mostlySpoken, spokenInto, spokenLeft } from '../../../shared/speech';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { keepDraft } from '../lib/drafts';
 import { useDictation } from '../lib/dictation';
 import { MicButton } from '../ui/MicButton';
@@ -54,9 +54,9 @@ export function WriteLine(p: {
   /** The line was just asked for (the page's question or note line): the keyboard starts in it. */
   autoFocus?: boolean;
 }) {
-  const write = useGrove((s) => s.write);
-  const act = useGrove((s) => s.act);
-  const project = useGrove((s) => projectOf(s.state));
+  const write = useVane((s) => s.write);
+  const act = useVane((s) => s.act);
+  const project = useVane((s) => projectOf(s.state));
   /** The placeholder is an opener ("$ …"), which is no name for a field: a screen reader hears the kind first. */
   const name = `${kindLabel(p.kind, project) || p.kind}: ${p.placeholder}`;
   const [value, setValue] = useState('');
@@ -130,7 +130,7 @@ export function WriteLine(p: {
     const said = mostlySpoken(spoken.current, text);
     const each = plural ? splitLines(now.current) : [];
     if (each.length > 1) {
-      const bodies: GroveEventBody[] = each.map((l) => ({
+      const bodies: VaneEventBody[] = each.map((l) => ({
         type: 'card.written',
         card: {
           id: newId('c_'), stage: p.stage, kind: p.kind, text: l.text, ...extras(),

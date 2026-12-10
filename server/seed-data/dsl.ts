@@ -4,7 +4,7 @@
  * clock, so chains verify and the process view / replay have honest timestamps.
  */
 import type {
-  Actor, AiRole, CardKind, DefenceOutcome, GroveEventBody, NewCard, StageId, TreeState, Wire, WireElType,
+  Actor, AiRole, CardKind, DefenceOutcome, VaneEventBody, NewCard, StageId, TreeState, Wire, WireElType,
 } from '../../shared/types';
 import { defencePrompts } from '../../shared/ledger';
 import { apply, replay } from '../../shared/reducer';
@@ -103,7 +103,7 @@ export class Script {
     return Math.min(120, 10 + text.length * 0.16 + this.rand() * 25);
   }
 
-  private emit(actor: Actor, body: GroveEventBody, gapSec?: number): string {
+  private emit(actor: Actor, body: VaneEventBody, gapSec?: number): string {
     const gap = gapSec ?? 20 + this.rand() * 220;
     // `at` never decreases and never passes the real clock
     this.t = Math.max(this.t, Math.min(this.t + Math.round(gap * 1000), Date.now()));
@@ -286,7 +286,7 @@ export class Script {
   handoff(target: 'dryrun' | 'agent' = 'dryrun', agentName?: string): this {
     this.handoffId = this.id('h');
     this.agentName = agentName ?? (target === 'dryrun' ? 'Dry-run agent' : 'Coding agent');
-    const body: GroveEventBody = { type: 'handoff.opened', handoffId: this.handoffId, target, specHash: specHash(compileSpec(this.state)) };
+    const body: VaneEventBody = { type: 'handoff.opened', handoffId: this.handoffId, target, specHash: specHash(compileSpec(this.state)) };
     if (agentName) body.agentName = agentName;
     this.emit('system', body);
     return this;
@@ -305,7 +305,7 @@ export class Script {
 
   // ── hand in ──
   submit(note?: string): this {
-    const body: GroveEventBody = { type: 'tree.submitted' };
+    const body: VaneEventBody = { type: 'tree.submitted' };
     if (note) body.note = note;
     const at = this.emit('student', body, 40 + this.rand() * 90);
     updateTreeRow(this.treeId, { submittedAt: at });
@@ -319,7 +319,7 @@ export class Script {
   }
   /** The instructor marks how one prompt went. The one step the record takes on a sheet that has been handed in. */
   defence(prompt: string, outcome: DefenceOutcome, note?: string): this {
-    const body: GroveEventBody = { type: 'defence.recorded', prompt, outcome };
+    const body: VaneEventBody = { type: 'defence.recorded', prompt, outcome };
     if (note) body.note = note;
     this.emit('instructor', body, 70 + this.rand() * 140);
     return this;

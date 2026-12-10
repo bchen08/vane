@@ -1,12 +1,12 @@
 /**
- * Grove — exports as a zip. Every bundle is compiled from ink on the living line only (invariant 3);
+ * Vane — exports as a zip. Every bundle is compiled from ink on the living line only (invariant 3);
  * that guarantee lives in shared/exporters — this route only zips what they return.
  */
 import { Router } from 'express';
 import { strToU8, zipSync } from 'fflate';
 import { assertCanRead, requireUser } from '../auth';
 import { getAssignment } from '../db';
-import { GroveError, loadEvents, loadState } from '../events';
+import { VaneError, loadEvents, loadState } from '../events';
 import { readReasonOf } from '../readlist';
 import { exportFiles } from '../../shared/exporters/index';
 import type { ExportTarget } from '../../shared/types';
@@ -23,7 +23,7 @@ function slugify(s: string): string {
 exportRouter.get('/api/trees/:id/export/:target', requireUser, (req, res) => {
   const id = String(req.params.id);
   const target = String(req.params.target) as ExportTarget;
-  if (!TARGETS.includes(target)) throw new GroveError(400, `Grove cannot export "${target}". Try speckit, kiro, figma, markdown or record.`);
+  if (!TARGETS.includes(target)) throw new VaneError(400, `Vane cannot export "${target}". Try speckit, kiro, figma, markdown or record.`);
   const row = assertCanRead(req, id);
 
   const state = loadState(id);
@@ -39,7 +39,7 @@ exportRouter.get('/api/trees/:id/export/:target', requireUser, (req, res) => {
   }
   const zip = zipSync(entries, { level: 6 });
 
-  const name = `grove-${slugify(state.title || row.title)}-${target}.zip`;
+  const name = `vane-${slugify(state.title || row.title)}-${target}.zip`;
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
   res.setHeader('Cache-Control', 'no-store');

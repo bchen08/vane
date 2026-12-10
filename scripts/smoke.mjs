@@ -1,5 +1,5 @@
 // End-to-end smoke test over HTTP. Usage:
-//   GROVE_PORT=4799 GROVE_DB=/tmp/smoke.db GROVE_AI=offline npx tsx server/index.ts &
+//   VANE_PORT=4799 VANE_DB=/tmp/smoke.db VANE_AI=offline npx tsx server/index.ts &
 //   node scripts/smoke.mjs http://localhost:4799
 // Walks a fresh student through all six stages by hand + offline agent, hands off, hands in,
 // then grades as the instructor. Then a second walk on the seeded fixed brief (assignment a2, a
@@ -10,7 +10,7 @@
 // Then a fourth walk, on the seeded coding problem (assignment a3, project type `problem`): the given problem
 // and its limits, the page's own words, cases with what each should give and would catch instead of screens,
 // the sheet out of 100 with its defence line — and the three seeded sheets (Dara's, Chidi's, Eli's).
-// Then a fifth walk, on the seeded practice sheet (assignment a5): the small app that Grove is tried on — lines
+// Then a fifth walk, on the seeded practice sheet (assignment a5): the small app that Vane is tried on — lines
 // said aloud accepted as the student's own, each of the agent's three moves answering (the skeptic, a start from
 // page two, the sketcher drawing screens), and the one finished sheet seeded on it (Ana's).
 // Needs a freshly seeded database. Exits non-zero if anything failed.
@@ -26,7 +26,7 @@ async function call(path, { method = 'GET', body, raw, noCookie } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const set = res.headers.getSetCookie?.() ?? [];
-  for (const c of set) if (c.startsWith('grove_sid=')) cookie = c.split(';')[0];
+  for (const c of set) if (c.startsWith('vane_sid=')) cookie = c.split(';')[0];
   if (raw) return res;
   const text = await res.text();
   let json;
@@ -39,7 +39,7 @@ function ok(name, cond, extra = '') {
 }
 const id = (p) => p + Math.random().toString(36).slice(2, 12);
 
-console.log(`Grove smoke test → ${base}`);
+console.log(`Vane smoke test → ${base}`);
 
 // ── sign in as the not-yet-started student
 const people = await call('/api/dev/people');
@@ -166,7 +166,7 @@ for (const target of ['speckit', 'kiro', 'figma', 'markdown', 'record']) {
   ok(`export ${target} carries no pencil, and does not say which marks were spoken`, names.every((n) => leftInPencil.every((p) => !text(n).includes(p)) && !/"spoken"|said aloud/i.test(text(n))), 'a pencil draft, or how a mark was put in, leaked into an export');
   const specFiles = names.filter((n) => !/DECISIONS|provenance|AGENTS/i.test(n));
   ok(`export ${target} keeps the cut approach out of the spec`, specFiles.every((n) => !text(n).includes('Text the stop number')), 'a cut branch leaked into the spec');
-  ok(`export ${target} ships the decision record`, names.some((n) => /DECISIONS\.md$/.test(n)) && names.some((n) => /grove-provenance\.json$/.test(n)), names.join(', '));
+  ok(`export ${target} ships the decision record`, names.some((n) => /DECISIONS\.md$/.test(n)) && names.some((n) => /vane-provenance\.json$/.test(n)), names.join(', '));
 }
 
 // ── verify + submit
@@ -632,7 +632,7 @@ for (const target of ['speckit', 'kiro', 'figma', 'markdown']) {
   const files = await unzip(TC, target);
   const names = Object.keys(files);
   const found = names.flatMap((n) => leaks(files[n]).map((x) => `${n}: ${x.slice(0, 40)}`));
-  const prov = json(files[names.find((n) => /grove-provenance\.json$/.test(n))]);
+  const prov = json(files[names.find((n) => /vane-provenance\.json$/.test(n))]);
   const provStart = (prov.lines ?? []).find((l) => l.cardId === start1.id);
   ok(`export ${target}: no defence marks, no help counts, no pencil`,
     names.length > 0 && pencilC.length === 3 && found.length === 0 && !!prov.summary && !('help' in prov.summary) && !('defence' in prov.summary),
@@ -647,7 +647,7 @@ ok('the agent channel: the inked start and the spoken mark are in the spec; penc
 
 // ── hand in; the defence can still be recorded, and nothing else can be written
 const subC = await call(`/api/trees/${TC}/submit`, { method: 'POST', body: { note: 'A friend on the course showed me how file locking works.' } });
-ok('ladder: hand in, with a line about help had outside Grove', subC.status === 200 && subC.json.events?.at(-1)?.body?.type === 'tree.submitted' && /file locking/.test(subC.json.events.at(-1).body.note ?? ''), `status ${subC.status} ${JSON.stringify(subC.json).slice(0, 200)}`);
+ok('ladder: hand in, with a line about help had outside Vane', subC.status === 200 && subC.json.events?.at(-1)?.body?.type === 'tree.submitted' && /file locking/.test(subC.json.events.at(-1).body.note ?? ''), `status ${subC.status} ${JSON.stringify(subC.json).slice(0, 200)}`);
 hp = await helpC(6, 'rule', 1);
 ok('ladder: a handed-in sheet takes no more asks', hp.status >= 400, `status ${hp.status} ${JSON.stringify(hp.json).slice(0, 160)}`);
 as(prof);
@@ -737,7 +737,7 @@ ok('seed: it shows two defence marks, recorded by the instructor after hand-in',
     && rowBen?.summary?.defence?.asked === 2 && rowBen.summary.defence.withHelp === 1 && rowBen.summary.defence.couldNot === 1 && rowBen.defenceToAsk === 3,
   JSON.stringify(benMarks.map((e) => [e.seq, e.actor, e.body.outcome, e.body.note])));
 ok('seed: …on prompts the ledger wrote for that sheet', benMarks.length === 2 && benMarks.every((e) => (benSum.defencePrompts ?? []).includes(e.body.prompt)) && (benSum.defenceMarks ?? []).length === 2, JSON.stringify(benSum.defencePrompts).slice(0, 300));
-ok('seed: its summary says what the agent did, and its hand-in note says what help he had outside Grove',
+ok('seed: its summary says what the agent did, and its hand-in note says what help he had outside Vane',
   neutral(rowBen?.summary?.sentence) && rowBen.summary.taken.sketched === 1 && rowBen.summary.taken.started === 2 && rowBen.summary.spoken === 3 && rowBen.summary.made === rowBen.summary.total - 3 && rowBen.summary.help.startsBeforeOwn === 1 && rowBen.summary.help.startsFollowed === 1 && /cron/.test(benSub?.body?.note ?? '')
     && rowBen.checksPassed < rowBen.checksTotal && rowBen.checksPassed > rowBen.checksTotal / 2,
   JSON.stringify({ sentence: rowBen?.summary?.sentence, note: benSub?.body?.note, checks: `${rowBen?.checksPassed}/${rowBen?.checksTotal}` }));
@@ -990,7 +990,7 @@ ok('seed: …on the first two prompts the ledger wrote for that sheet: the start
 const chidiFailed = sChidi.checks.filter((x) => !x.given && !x.pass).map((x) => x.id);
 ok('seed: not every check passes — the approach he took has no cost named, and one case does not say what it would catch',
   sChidi.row?.checksPassed === 13 && sChidi.row.checksTotal === 15 && chidiFailed.join() === 's3.costs,s5.screens-real', `${sChidi.row?.checksPassed}/${sChidi.row?.checksTotal} · failed ${chidiFailed.join(', ')}`);
-ok('seed: its summary says what the agent did, and its hand-in note says what help he had outside Grove',
+ok('seed: its summary says what the agent did, and its hand-in note says what help he had outside Vane',
   neutral(sChidi.row?.summary?.sentence) && sChidi.row.summary.takenFromAi === 2 && sChidi.row.summary.spoken === 3 && sChidi.row.summary.taken.sketched === 1 && sChidi.row.summary.taken.started === 1
     && sChidi.row.summary.help.startsBeforeOwn === 1 && sChidi.row.summary.help.startsFollowed === 0 && /watched a video/.test(chidiSub?.body?.note ?? ''),
   JSON.stringify({ sentence: sChidi.row?.summary?.sentence, note: chidiSub?.body?.note }));

@@ -1,19 +1,19 @@
 {
-  "name": "grove",
+  "name": "vane",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Grove — epistemic software for growing a software idea into a spec. Local v1.",
+  "description": "Vane — epistemic software for growing a software idea into a spec. Local v1.",
   "scripts": {
     "dev": "concurrently -k -n server,web \"tsx watch server/index.ts\" \"vite\"",
     "build": "vite build",
     "start": "vite build && tsx server/index.ts",
     "serve": "tsx server/index.ts",
     "seed": "tsx server/seed.ts",
-    "reset": "rm -f data/grove.db data/grove.db-wal data/grove.db-shm && tsx server/seed.ts",
+    "reset": "rm -f data/vane.db data/vane.db-wal data/vane.db-shm && tsx server/seed.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "mcp": "tsx server/mcp/grove-mcp.ts"
+    "mcp": "tsx server/mcp/vane-mcp.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

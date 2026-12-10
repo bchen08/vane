@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import type { Actor, GroveEvent, GroveEventBody, NewCard, ProjectType, StageId, TreeState, Wire } from './types';
+import type { Actor, VaneEvent, VaneEventBody, NewCard, ProjectType, StageId, TreeState, Wire } from './types';
 import { replay, validate } from './reducer';
 import { cardsInView } from './view';
 import { screenNameFor, skepticOffline, sketchOffline, useTextFor } from './offline';
 
 /** Build a tree by replaying events — the same way the app does. */
-function grow(steps: (GroveEventBody | [Actor, GroveEventBody])[], project?: ProjectType, title = 'Plant minder'): TreeState {
-  const bodies: [Actor, GroveEventBody][] = [['system', { type: 'tree.planted', title, trunkId: 'b_trunk', ...(project ? { project } : {}) }]];
+function grow(steps: (VaneEventBody | [Actor, VaneEventBody])[], project?: ProjectType, title = 'Plant minder'): TreeState {
+  const bodies: [Actor, VaneEventBody][] = [['system', { type: 'tree.planted', title, trunkId: 'b_trunk', ...(project ? { project } : {}) }]];
   for (const s of steps) bodies.push(Array.isArray(s) ? s : ['student', s]);
-  const events: GroveEvent[] = bodies.map(([actor, body], i) => ({
+  const events: VaneEvent[] = bodies.map(([actor, body], i) => ({
     treeId: 't_test', seq: i + 1, at: new Date(Date.UTC(2026, 11, 5, 12, 0, i)).toISOString(), actor, body,
     prev: i === 0 ? '' : `h${i}`, hash: `h${i + 1}`,
   }));
   return replay(events);
 }
-const ink = (id: string, stage: StageId, kind: NewCard['kind'], text: string, extra: Partial<NewCard> = {}): GroveEventBody => ({
+const ink = (id: string, stage: StageId, kind: NewCard['kind'], text: string, extra: Partial<NewCard> = {}): VaneEventBody => ({
   type: 'card.written', card: { id, stage, kind, text, ...extra },
 });
 
@@ -99,7 +99,7 @@ describe('skepticOffline', () => {
 
   it('on a plain first or second page it still has one thing to ask — one question, about one mark, never twice', () => {
     // Careful sentences trip none of the other probes: no category person, no vague word.
-    const steps: (GroveEventBody | [Actor, GroveEventBody])[] = [
+    const steps: (VaneEventBody | [Actor, VaneEventBody])[] = [
       ['instructor', { type: 'card.given', card: { id: 'g_who', stage: 1, kind: 'person', text: 'Four flatmates who share one flat and the eleven houseplants in it.' } }],
       ink('o1', 1, 'observation', 'The fern in the hall was watered twice on Sunday'),
       ink('o2', 1, 'observation', 'The plants on the bathroom shelf go dry every week'),
@@ -182,7 +182,7 @@ describe('skepticOffline', () => {
   // CLAUDE.md §4.7, "Questions that can be answered": one question at a time, about one named thing.
   it('every question it asks, on every project and every page, is a single question about one quoted mark', () => {
     const wire: Wire = { device: 'phone', els: [{ id: 'w1', type: 'heading', label: 'Tonight' }, { id: 'w2', type: 'list', label: 'Names' }, { id: 'w3', type: 'button', label: 'Swap' }] };
-    const sheet = (project: ProjectType): GroveEventBody[] => [
+    const sheet = (project: ProjectType): VaneEventBody[] => [
       ink('pe1', 1, 'person', 'Students who share a flat'), ink('pe2', 1, 'person', 'Everyone'),
       ink('ob1', 1, 'observation', 'Finding out whose turn it is should be easy'), ink('ob2', 1, 'observation', 'Some nights nobody does it, etc'),
       ink('pr', 2, 'problem', 'Users never know whose turn it is'), ink('to', 2, 'today', 'Some people keep a list'),
@@ -200,7 +200,7 @@ describe('skepticOffline', () => {
     for (const project of ['app', 'cli', 'library', 'data', 'extension', 'problem'] as ProjectType[]) {
       for (const stage of [1, 2, 3, 4, 5, 6] as StageId[]) {
         // ask, pencil what was asked, ask again — until the skeptic has nothing new for this page
-        const steps: (GroveEventBody | [Actor, GroveEventBody])[] = sheet(project);
+        const steps: (VaneEventBody | [Actor, VaneEventBody])[] = sheet(project);
         for (let round = 0; round < 8; round++) {
           const s = grow(steps, project, 'Rota');
           const out = skepticOffline(s, s.tip, stage);
@@ -284,7 +284,7 @@ describe('sketchOffline', () => {
 // The pages are the same six; what they hold is called something else: a case worked by hand, a cost in time
 // and memory, steps, cases with what each should give and what it would catch. The offline agent follows.
 describe('a coding problem', () => {
-  const sheet = (more: (GroveEventBody | [Actor, GroveEventBody])[] = []) => grow([
+  const sheet = (more: (VaneEventBody | [Actor, VaneEventBody])[] = []) => grow([
     ink('pr', 2, 'problem', 'Given a list of whole numbers and a target, find the positions of the two numbers that add up to the target'),
     ink('ap', 3, 'approach', 'Walk the list once, keeping each number already met and where it was'),
     ink('f1', 4, 'feature', 'For each number, work out the number it wants'),

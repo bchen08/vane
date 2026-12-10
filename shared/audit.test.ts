@@ -1,30 +1,30 @@
 /**
- * Grove — gaps an invariant audit found on 5 Dec 2026, pinned so they stay closed.
+ * Vane — gaps an invariant audit found on 5 Dec 2026, pinned so they stay closed.
  * Each test names the invariant (CLAUDE.md §1) or rule (§4) it protects.
  */
 import { describe, expect, it } from 'vitest';
-import type { Actor, GroveEvent, GroveEventBody, TreeState } from './types';
+import type { Actor, VaneEvent, VaneEventBody, TreeState } from './types';
 import { LIMITS, apply, emptyTree, validate } from './reducer';
 import { openQuestions } from './view';
 import { compileSpec, specMarkdown } from './spec';
 import { exportFiles } from './exporters/index';
 
 const TREE = 'audit1';
-const events: GroveEvent[] = [];
+const events: VaneEvent[] = [];
 let state: TreeState = emptyTree(TREE);
 
-function go(body: GroveEventBody, actor: Actor = 'student'): void {
+function go(body: VaneEventBody, actor: Actor = 'student'): void {
   const why = validate(state, body, actor);
   if (why !== null) throw new Error(`setup: ${actor} ${body.type} was rejected: ${why}`);
   const seq = events.length + 1;
-  const e: GroveEvent = {
+  const e: VaneEvent = {
     treeId: TREE, seq, at: new Date(Date.parse('2026-12-01T09:00:00.000Z') + seq * 60_000).toISOString(), actor, body,
     prev: seq === 1 ? '' : 'h' + (seq - 1), hash: 'h' + seq,
   };
   events.push(e);
   state = apply(state, e);
 }
-const refuses = (body: GroveEventBody, actor: Actor = 'student') => validate(state, body, actor);
+const refuses = (body: VaneEventBody, actor: Actor = 'student') => validate(state, body, actor);
 
 // One small tree: a problem, two approaches (one cut), a feature, and an agent's question.
 go({ type: 'tree.planted', title: 'Bike shed rota', trunkId: 'trunk' }, 'system');
@@ -46,7 +46,7 @@ describe('audit — agent questions are answered, not removed (invariant 6)', ()
     expect(refuses({ type: 'card.edited', cardId: 'qa', text: 'Is it fine?' })).toMatch(/own words/i);
   });
   it('answering it is still allowed, and closes it', () => {
-    const body: GroveEventBody = { type: 'card.written', card: { id: 'an', stage: 6, kind: 'answer', parentId: 'qa', text: 'Only the person whose turn it is, until 6pm that day' } };
+    const body: VaneEventBody = { type: 'card.written', card: { id: 'an', stage: 6, kind: 'answer', parentId: 'qa', text: 'Only the person whose turn it is, until 6pm that day' } };
     expect(refuses(body)).toBeNull();
   });
 });
@@ -90,7 +90,7 @@ describe('audit — cut branches reach the decision record only (invariant 3)', 
       const files = exportFiles(target, state, events);
       for (const [name, body] of Object.entries(files)) {
         if (typeof body !== 'string') continue;
-        if (/DECISIONS\.md$|grove-provenance\.json$/.test(name)) continue;
+        if (/DECISIONS\.md$|vane-provenance\.json$/.test(name)) continue;
         expect(body, `${target}: ${name}`).not.toContain('CUT_NAME_SENTINEL');
         expect(body, `${target}: ${name}`).not.toContain('CUT_REASON_SENTINEL');
       }

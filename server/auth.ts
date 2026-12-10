@@ -1,10 +1,10 @@
 /**
- * Grove — sessions. Cookie `grove_sid` (httpOnly, sameSite lax) → sessions table.
+ * Vane — sessions. Cookie `vane_sid` (httpOnly, sameSite lax) → sessions table.
  */
 import { randomBytes } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { db, getTreeRow, getUser, type TreeRow } from './db';
-import { GroveError } from './events';
+import { VaneError } from './events';
 import type { Role, User } from '../shared/types';
 
 export type Session = {
@@ -26,8 +26,8 @@ declare global {
   }
 }
 
-export const COOKIE = 'grove_sid';
-const NOT_SIGNED_IN = 'Not signed in. Open Grove from your course.';
+export const COOKIE = 'vane_sid';
+const NOT_SIGNED_IN = 'Not signed in. Open Vane from your course.';
 
 export function startSession(res: Response, s: Session): void {
   const id = randomBytes(24).toString('hex');
@@ -83,7 +83,7 @@ export function requireInstructor(req: Request, res: Response, next: NextFunctio
 function whoIs(req: Request): User {
   if (req.user) return req.user;
   const found = readSession(req);
-  if (!found) throw new GroveError(401, NOT_SIGNED_IN);
+  if (!found) throw new VaneError(401, NOT_SIGNED_IN);
   req.session = found.session;
   req.user = found.user;
   return found.user;
@@ -93,15 +93,15 @@ function whoIs(req: Request): User {
 export function assertCanRead(req: Request, treeId: string): TreeRow {
   const user = whoIs(req);
   const row = getTreeRow(treeId);
-  if (!row) throw new GroveError(404, 'That tree does not exist.');
+  if (!row) throw new VaneError(404, 'That tree does not exist.');
   if (user.role === 'instructor' && req.session?.role === 'instructor') {
     // An instructor's session comes from one assignment's launch; it does not reach into another course.
     if (req.session.assignmentId && row.assignmentId !== req.session.assignmentId) {
-      throw new GroveError(403, 'That tree belongs to another assignment.');
+      throw new VaneError(403, 'That tree belongs to another assignment.');
     }
     return row;
   }
-  if (row.studentId !== user.id) throw new GroveError(403, 'That tree belongs to someone else.');
+  if (row.studentId !== user.id) throw new VaneError(403, 'That tree belongs to someone else.');
   return row;
 }
 
@@ -109,9 +109,9 @@ export function assertCanRead(req: Request, treeId: string): TreeRow {
 export function assertCanWrite(req: Request, treeId: string): TreeRow {
   const user = whoIs(req);
   const row = getTreeRow(treeId);
-  if (!row) throw new GroveError(404, 'That tree does not exist.');
+  if (!row) throw new VaneError(404, 'That tree does not exist.');
   if (row.studentId !== user.id) {
-    throw new GroveError(403, user.role === 'instructor' ? 'Only the student can write on their sheet.' : 'That tree belongs to someone else.');
+    throw new VaneError(403, user.role === 'instructor' ? 'Only the student can write on their sheet.' : 'That tree belongs to someone else.');
   }
   return row;
 }

@@ -54,7 +54,7 @@ An AI that hands over answers raises performance while it is available and lower
 - Kumar et al., CHI 2025 (§1): help during assisted rounds did not carry over, and coach-style help **hurt** later unassisted performance. — [arXiv HTML](https://arxiv.org/html/2410.03703v2)
 
 ### Inferences
-- The harm comes from the AI doing the generative or solving step for the student. Bastani's guardrail (no direct answers) and Grove-style "pencil, inked only on purpose" are both ways of keeping that step with the student. But Bastani shows guardrails reach **parity**, not gain. An ideation rubric should not credit "has AI" as positive by itself.
+- The harm comes from the AI doing the generative or solving step for the student. Bastani's guardrail (no direct answers) and Vane-style "pencil, inked only on purpose" are both ways of keeping that step with the student. But Bastani shows guardrails reach **parity**, not gain. An ideation rubric should not credit "has AI" as positive by itself.
 - Lee's confidence finding and Kosmyna's ownership finding (weak evidence) both argue for a design that keeps the student's own position visible and primary before AI input.
 - Grading the final artifact is what lets offloading pay. A process record (what the student generated versus accepted) changes the incentive. That is an inference, not a tested claim.
 

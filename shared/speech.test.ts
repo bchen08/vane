@@ -1,5 +1,5 @@
 /**
- * Grove — speaking is writing (CLAUDE.md §3.2 item 25). The mic on a line is a second keyboard: these are the
+ * Vane — speaking is writing (CLAUDE.md §3.2 item 25). The mic on a line is a second keyboard: these are the
  * pure rules for where heard words land in a line, and for when a mark is noted as spoken.
  */
 import { describe, expect, it } from 'vitest';

@@ -1,5 +1,5 @@
 /**
- * Grove — the read list of an assignment (CLAUDE.md §4.10): which handed-in sheets are read closely, and why.
+ * Vane — the read list of an assignment (CLAUDE.md §4.10): which handed-in sheets are read closely, and why.
  * Every sheet whose record has a flag to look at, plus a fixed-seed draw from the rest. The rule itself is
  * the pure `readList` in shared/ledger.ts; this only gathers what it needs from the database.
  */
@@ -16,7 +16,7 @@ export function readListOf(assignment: Assignment): Record<string, ReadReason> {
     try {
       sheets.push({ id: row.id, look: hasLook(loadState(row.id), loadEvents(row.id), assignment.settings) });
     } catch (err) {
-      console.error(`[grove] could not read tree ${row.id} for the read list:`, err);
+      console.error(`[vane] could not read tree ${row.id} for the read list:`, err);
     }
   }
   return readList(assignment.id, sheets, assignment.settings);

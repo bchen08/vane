@@ -1,8 +1,8 @@
 /**
- * The practice sheet — a small project to try Grove on (assignment a5).
+ * The practice sheet — a small project to try Vane on (assignment a5).
  *
  * The problem is chosen already — four flatmates, eleven houseplants, nobody knows whose turn it is — so the
- * sheet can be walked in a quarter of an hour by someone who has never seen Grove, and nothing about it needs
+ * sheet can be walked in a quarter of an hour by someone who has never seen Vane, and nothing about it needs
  * inventing. Who it happens to and what is wrong are given (CLAUDE.md §4.5); everything else is the student's.
  *
  * It is an app, so the Sketch page holds screens and the sketcher draws wireframes, and every move of the
@@ -19,7 +19,7 @@ import type { GivenMark } from '../../shared/types';
 export const PRACTICE_TITLE = 'Practice sheet — Whose turn is it to water the plants?';
 
 export const PRACTICE_BRIEF =
-  'A practice sheet: a small project with the problem already chosen, so you can try everything in Grove once before it matters. It takes about fifteen minutes.\n\n' +
+  'A practice sheet: a small project with the problem already chosen, so you can try everything in Vane once before it matters. It takes about fifteen minutes.\n\n' +
   'Four people share a flat and its eleven houseplants, and nobody knows whose turn it is to water them. ' +
   'Who it happens to and what is wrong are printed on your sheet. The rest is yours: take it through all six pages, to a spec a coding agent could build from.\n\n' +
   'On the way, try each of these once:\n' +

@@ -14,11 +14,11 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { defaultSettings, maxPointsFor } from '../shared/checks';
-import type { GroveEvent, HandoffResponse } from '../shared/types';
+import type { VaneEvent, HandoffResponse } from '../shared/types';
 
 // The database path is read when server/db.ts is first imported, so set it before any import of it.
-const dir = mkdtempSync(path.join(tmpdir(), 'grove-dryrun-test-'));
-process.env.GROVE_DB = path.join(dir, 'grove.db');
+const dir = mkdtempSync(path.join(tmpdir(), 'vane-dryrun-test-'));
+process.env.VANE_DB = path.join(dir, 'vane.db');
 
 /** What the stand-in model answers next (null = it failed), and what it was asked. */
 const model = vi.hoisted(() => ({
@@ -49,7 +49,7 @@ const dryRun = async (): Promise<string[]> => {
   });
   expect(res.status).toBe(200);
   const out = (await res.json()) as HandoffResponse;
-  return out.events.flatMap((e: GroveEvent) => (e.body.type === 'agent.asked' ? [e.body.card.text] : []));
+  return out.events.flatMap((e: VaneEvent) => (e.body.type === 'agent.asked' ? [e.body.card.text] : []));
 };
 const lastUser = (): string => model.asked[model.asked.length - 1].user;
 
@@ -62,7 +62,7 @@ beforeAll(async () => {
   app.use(cookieParser());
   app.use(handoffRouter);
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    res.status(err instanceof ev.GroveError ? err.status : 500).json({ error: (err as Error)?.message ?? 'Something went wrong.' });
+    res.status(err instanceof ev.VaneError ? err.status : 500).json({ error: (err as Error)?.message ?? 'Something went wrong.' });
   });
   server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -78,7 +78,7 @@ beforeAll(async () => {
   const sid = randomBytes(24).toString('hex');
   dbm.db.prepare('INSERT INTO sessions (id, json, createdAt) VALUES (?, ?, ?)')
     .run(sid, JSON.stringify({ userId: 'u_sam', role: 'student', assignmentId: 'a_dry', via: 'dev' }), new Date().toISOString());
-  cookie = `grove_sid=${sid}`;
+  cookie = `vane_sid=${sid}`;
   ev.appendEvents(treeId, 'student', [
     { type: 'card.written', card: { id: 'd_pr', stage: 2, kind: 'problem', text: 'Nurses coming on shift miss what changed overnight' } },
     { type: 'card.written', card: { id: 'd_f1', stage: 4, kind: 'feature', text: 'One line per bed, written before handover' } },

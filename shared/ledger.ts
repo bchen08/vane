@@ -1,11 +1,11 @@
 /**
- * Grove — the ledger: decisions, the summary sentence, flags, defence prompts, sessions —
+ * Vane — the ledger: decisions, the summary sentence, flags, defence prompts, sessions —
  * and what the pencil did (§4.3), the ladder of help (§4.7) and the defence (§4.8) as the record shows them.
  * Pure functions of (state, events). No AI, no I/O. See CLAUDE.md §4.3, §4.4, §4.7, §4.8.
  */
 import { HELPER } from './names';
 import type {
-  AiRole, AssignmentSettings, Card, CardKind, Decision, DefenceMark, DefenceOutcome, Flag, GroveEvent, Origin,
+  AiRole, AssignmentSettings, Card, CardKind, Decision, DefenceMark, DefenceOutcome, Flag, VaneEvent, Origin,
   ProjectType, ReadReason, Summary, TreeState, Whose,
 } from './types';
 import { readOneInOf } from './checks';
@@ -165,7 +165,7 @@ export function decisions(s: TreeState): Decision[] {
 /** What the instructor does to a sheet after hand-in. It is on the record, but it is not the student sitting down to work. */
 const NOT_A_SITTING = new Set<string>(['defence.recorded', 'tree.reopened']);
 
-export function sessionsOf(events: GroveEvent[]): { startSeq: number; endSeq: number; startAt: string; endAt: string; minutes: number }[] {
+export function sessionsOf(events: VaneEvent[]): { startSeq: number; endSeq: number; startAt: string; endAt: string; minutes: number }[] {
   const sorted = [...(events ?? [])].filter((e) => !NOT_A_SITTING.has(e.body?.type)).sort((a, b) => a.seq - b.seq);
   const out: { startSeq: number; endSeq: number; startAt: string; endAt: string; minutes: number }[] = [];
   let cur: { startSeq: number; endSeq: number; startAt: string; endAt: string; minutes: number } | null = null;
@@ -226,7 +226,7 @@ function givenSentence(given: number): string {
  * the default; 'student' — the instructor's view; 'author' — the files that travel with the spec).
  * Every count is the same whoever reads.
  */
-export function summarize(s: TreeState, events: GroveEvent[], o?: { voice?: Voice }): Summary {
+export function summarize(s: TreeState, events: VaneEvent[], o?: { voice?: Voice }): Summary {
   const voice = voiceOf(o?.voice);
   const ds = decisions(s);
   const own = ds.filter((d) => d.whose === 'student').length;
@@ -334,7 +334,7 @@ export function sumHelp(parts: Summary['help'][]): Summary['help'] {
   return out;
 }
 
-export function flagsFor(s: TreeState, events: GroveEvent[], settings?: AssignmentSettings): Flag[] {
+export function flagsFor(s: TreeState, events: VaneEvent[], settings?: AssignmentSettings): Flag[] {
   const thin = settings?.thinReasonWords ?? 4;
   const flags: Flag[] = [];
   const evs = [...(events ?? [])].sort((a, b) => a.seq - b.seq);
@@ -397,7 +397,7 @@ export function flagsFor(s: TreeState, events: GroveEvent[], settings?: Assignme
   }
 
   // ink-run — 5+ inks in a row with no writing between
-  let run: GroveEvent[] = [];
+  let run: VaneEvent[] = [];
   const flush = () => {
     if (run.length >= 5) {
       flags.push({
@@ -474,7 +474,7 @@ export function flagsFor(s: TreeState, events: GroveEvent[], settings?: Assignme
  * taken as written, and the rest of the page. More than five only when the flags alone raise more.
  * `settings` carries the assignment's own threshold for a thin reason (default 4 words).
  */
-export function defencePrompts(s: TreeState, events: GroveEvent[], settings?: AssignmentSettings): string[] {
+export function defencePrompts(s: TreeState, events: VaneEvent[], settings?: AssignmentSettings): string[] {
   // The prompts are about the student's own record: a mark given with the assignment is never put to
   // them as something they wrote or chose. What they wrote *under* one is theirs.
   const tipAll = tipInk(s);
@@ -623,11 +623,11 @@ export function defenceMarks(s: TreeState): DefenceMark[] {
 /**
  * Who is asked what. `ask` is the first prompt — or the first three when the sheet is one to read closely (§4.10):
  * its record has a flag to look at, or the draw picked it (`o.drawn`, which only the class can say — see `readList`).
- * `more` is the rest, there if the conversation wants them. Asking Grove's own agent for a start does not by
+ * `more` is the rest, there if the conversation wants them. Asking Vane's own agent for a start does not by
  * itself lengthen the defence: it decides which question comes first, and nothing else.
  */
 export function defencePlan(
-  s: TreeState, events: GroveEvent[], settings?: AssignmentSettings, o?: { drawn?: boolean },
+  s: TreeState, events: VaneEvent[], settings?: AssignmentSettings, o?: { drawn?: boolean },
 ): { ask: string[]; more: string[] } {
   const prompts = defencePrompts(s, events, settings);
   const wide = !!o?.drawn || hasLook(s, events, settings);
@@ -636,7 +636,7 @@ export function defencePlan(
 }
 
 /** Does the record hold a flag to look at? Such a sheet is read closely once it is handed in (§4.10). */
-export function hasLook(s: TreeState, events: GroveEvent[], settings?: AssignmentSettings): boolean {
+export function hasLook(s: TreeState, events: VaneEvent[], settings?: AssignmentSettings): boolean {
   return flagsFor(s, events, settings).some((f) => f.severity === 'look');
 }
 
@@ -691,7 +691,7 @@ export const READ_AT_LEAST = 3;
  * nothing to do with the student or the page, and does not change as more sheets come in. Where that leaves
  * fewer than three drawn, the sheets with the lowest hash make up the three.
  *
- * The draw is what flags alone cannot give: a flag fires only on what happened inside Grove, so reading only
+ * The draw is what flags alone cannot give: a flag fires only on what happened inside Vane, so reading only
  * flagged sheets says nothing about the rest. Pure: `sheets` are the handed-in sheets and whether each has a
  * flag to look at (`hasLook`). The seed is not `callOrder`'s, so being drawn says nothing about being called first.
  */

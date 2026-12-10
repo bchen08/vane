@@ -1,5 +1,5 @@
 /**
- * Grove — what the agent did, the ladder of help and the defence, as the ledger and the exports show
+ * Vane — what the agent did, the ladder of help and the defence, as the ledger and the exports show
  * them (CLAUDE.md §4.3, §4.4, §4.7, §4.8), pinned as black-box properties.
  * Every state here is grown from real events through validate() + apply(); the one exception is a mark
  * written before the agent's roles were narrowed, which is forced in the way an old record would hold it.
@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type {
-  Actor, AiRole, AssignmentSettings, CardKind, DefenceMark, DefenceOutcome, ExportTarget, GroveEvent, GroveEventBody,
+  Actor, AiRole, AssignmentSettings, CardKind, DefenceMark, DefenceOutcome, ExportTarget, VaneEvent, VaneEventBody,
   HelpRung, NewCard, StageId, Summary, TreeState,
 } from './types';
 import { SAY_IT_ON_THE_LINE, apply, emptyTree, validate } from './reducer';
@@ -24,19 +24,19 @@ import { exportFiles } from './exporters/index';
 
 /** Envelopes with fake hashes (hash = 'h' + seq), one second apart, as in the other black-box suites. */
 class Sim {
-  events: GroveEvent[] = [];
+  events: VaneEvent[] = [];
   state: TreeState = emptyTree('m1');
   private n = 0;
 
-  do(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  do(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const why = validate(this.state, body, actor);
     if (why !== null) throw new Error(`rejected ${actor} ${body.type}: ${why}`);
     return this.force(body, actor);
   }
   /** Apply without validating — only for what an old record can hold and a new request cannot. */
-  force(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  force(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const seq = this.events.length + 1;
-    const e: GroveEvent = {
+    const e: VaneEvent = {
       treeId: 'm1', seq, at: new Date(Date.UTC(2026, 11, 1, 9, 0, 0) + seq * 60_000).toISOString(), actor, body,
       prev: seq === 1 ? '' : 'h' + (seq - 1), hash: 'h' + seq,
     };
@@ -44,7 +44,7 @@ class Sim {
     this.state = apply(this.state, e);
     return e;
   }
-  why(body: GroveEventBody, actor: Actor = 'student'): string | null {
+  why(body: VaneEventBody, actor: Actor = 'student'): string | null {
     return validate(this.state, body, actor);
   }
 
@@ -67,7 +67,7 @@ class Sim {
     const talkId = `k${++this.n}`;
     this.force({ type: 'talk.said', talkId, text, stage }, 'ai');
     this.force({ type: 'ai.asked', requestId: `r${++this.n}`, role: 'scribe', stage, produced: 1 }, 'ai');
-    const body: GroveEventBody = { type: 'card.pencilled', card: { id, stage, kind, text, fromTalkId: talkId, ...extra }, role: 'scribe' };
+    const body: VaneEventBody = { type: 'card.pencilled', card: { id, stage, kind, text, fromTalkId: talkId, ...extra }, role: 'scribe' };
     expect(this.why(body, 'ai')).toBe(SAY_IT_ON_THE_LINE);
     this.force(body, 'ai');
   }
@@ -136,7 +136,7 @@ function sheetTaking(n: Taking): Sim {
     sim.ink(`st${i}`, 'It keeps the first version small enough to finish');
   }
   for (let i = 0; i < (n.other ?? 0); i++) {
-    const body: GroveEventBody = { type: 'card.pencilled', card: { id: `old${i}`, stage: 6, kind: 'data', text: `Old pencil mark ${i}` }, role: 'skeptic' };
+    const body: VaneEventBody = { type: 'card.pencilled', card: { id: `old${i}`, stage: 6, kind: 'data', text: `Old pencil mark ${i}` }, role: 'skeptic' };
     expect(sim.why(body, 'ai')).toBe('The skeptic only asks questions.'); // a new request cannot write this
     sim.force(body, 'ai');
     sim.ink(`old${i}`);
@@ -685,7 +685,7 @@ describe('defenceMarks — the latest mark per prompt, in the order first asked'
     const sim = planted();
     expect(defenceMarks(sim.state)).toEqual([]);
     sim.do({ type: 'tree.submitted' }, 'system');
-    const body: GroveEventBody = { type: 'defence.recorded', prompt: 'Why this approach?', outcome: 'explained' };
+    const body: VaneEventBody = { type: 'defence.recorded', prompt: 'Why this approach?', outcome: 'explained' };
     for (const actor of ['student', 'ai', 'agent'] as Actor[]) expect(sim.why(body, actor), actor).not.toBeNull();
     sim.do(body, 'instructor');
     expect(defenceMarks(sim.state).map((m) => m.outcome)).toEqual(['explained']);
@@ -861,8 +861,8 @@ describe('exports — what the agent did travels; the ladder and the defence do 
       }
     });
 
-    it(`${target}: grove-provenance.json carries the move, and for a start hadOwn and inkReason`, () => {
-      const prov = JSON.parse(exportFiles(target, state, events)['grove-provenance.json']) as {
+    it(`${target}: vane-provenance.json carries the move, and for a start hadOwn and inkReason`, () => {
+      const prov = JSON.parse(exportFiles(target, state, events)['vane-provenance.json']) as {
         summary: Record<string, unknown>; lines: Record<string, unknown>[];
       };
       const line = (id: string) => prov.lines.find((l) => l.cardId === id);
@@ -905,7 +905,7 @@ describe('exports — what the agent did travels; the ladder and the defence do 
         // invariant 3: a start still in pencil reaches nothing
         expect(body, where).not.toContain('PENCIL_START');
         // the reason for taking a start is in the decision record only — never in the spec text
-        if (name !== 'DECISIONS.md' && name !== 'grove-provenance.json') expect(body, where).not.toContain('TAKE_REASON');
+        if (name !== 'DECISIONS.md' && name !== 'vane-provenance.json') expect(body, where).not.toContain('TAKE_REASON');
       }
     });
   }
@@ -964,7 +964,7 @@ describe('exports — what the agent did travels; the ladder and the defence do 
     expect(md).toContain('## In the student\'s words');
     expect(md).toContain(REASON);
     // and the whole log is there, every ask and every mark
-    const log = rec['record/events.jsonl'].trim().split('\n').map((l) => JSON.parse(l) as GroveEvent);
+    const log = rec['record/events.jsonl'].trim().split('\n').map((l) => JSON.parse(l) as VaneEvent);
     expect(log.filter((e) => e.body.type === 'help.asked')).toHaveLength(7);
     expect(log.filter((e) => e.body.type === 'defence.recorded')).toHaveLength(3);
   });
@@ -1011,18 +1011,18 @@ describe('who is reading — the same facts, the student named for the reader', 
 });
 
 describe('sittings — the student’s, not the instructor’s', () => {
-  const ev = (seq: number, at: string, body: GroveEvent['body'], actor: GroveEvent['actor'] = 'student'): GroveEvent =>
+  const ev = (seq: number, at: string, body: VaneEvent['body'], actor: VaneEvent['actor'] = 'student'): VaneEvent =>
     ({ treeId: 't', seq, at, actor, body, prev: '', hash: `h${seq}` });
 
   it('marking the defence a day later, or reopening the sheet, is not another sitting', () => {
-    const work: GroveEvent[] = [
+    const work: VaneEvent[] = [
       ev(1, '2026-12-01T09:00:00.000Z', { type: 'stage.entered', stage: 1 }),
       ev(2, '2026-12-01T09:10:00.000Z', { type: 'stage.entered', stage: 2 }),
       ev(3, '2026-12-01T11:00:00.000Z', { type: 'stage.entered', stage: 3 }),
     ];
-    const after: GroveEvent[] = [
+    const after: VaneEvent[] = [
       ev(4, '2026-12-02T15:00:00.000Z', { type: 'defence.recorded', prompt: 'Why this one?', outcome: 'explained' }, 'instructor'),
-      ev(5, '2026-12-03T08:00:00.000Z', { type: 'tree.reopened' } as GroveEvent['body'], 'instructor'),
+      ev(5, '2026-12-03T08:00:00.000Z', { type: 'tree.reopened' } as VaneEvent['body'], 'instructor'),
     ];
     expect(sessionsOf(work)).toHaveLength(2);
     expect(sessionsOf([...work, ...after])).toEqual(sessionsOf(work));

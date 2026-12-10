@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { saved, useGrove } from '../lib/store';
+import { saved, useVane } from '../lib/store';
 import { saveDrafts } from '../lib/drafts';
 import { api } from '../lib/api';
 import { CheckCircle, Circle, LinkIcon, Play } from '../ui/icons';
@@ -124,15 +124,15 @@ function Slip({ info }: { info: HandoffInfo }) {
 }
 
 export function HandoffPanel() {
-  const state = useGrove((s) => s.state) as TreeState | null;
-  const meta = useGrove((s) => s.meta);
-  const assignment = useGrove((s) => s.assignment);
-  const events = useGrove((s) => s.events);
-  const canWrite = useGrove((s) => s.canWrite);
-  const viewBranchId = useGrove((s) => s.viewBranchId);
-  const ingest = useGrove((s) => s.ingest);
-  const goStage = useGrove((s) => s.goStage);
-  const loadTree = useGrove((s) => s.loadTree);
+  const state = useVane((s) => s.state) as TreeState | null;
+  const meta = useVane((s) => s.meta);
+  const assignment = useVane((s) => s.assignment);
+  const events = useVane((s) => s.events);
+  const canWrite = useVane((s) => s.canWrite);
+  const viewBranchId = useVane((s) => s.viewBranchId);
+  const ingest = useVane((s) => s.ingest);
+  const goStage = useVane((s) => s.goStage);
+  const loadTree = useVane((s) => s.loadTree);
 
   const treeId = meta?.id ?? state?.treeId ?? '';
   const tip = state?.tip ?? '';
@@ -455,7 +455,7 @@ export function HandoffPanel() {
               <div className="pop ho-pop ho-pop--up ho-handin-pop" role="dialog" aria-label="Hand in">
                 <textarea
                   className="field" rows={2} maxLength={NOTE_LIMIT} value={note} autoFocus
-                  placeholder="Help from outside Grove (optional)" aria-label="Help from outside Grove (optional)"
+                  placeholder="Help from outside Vane (optional)" aria-label="Help from outside Vane (optional)"
                   title="Optional. It goes on your record as you wrote it, and is never scored."
                   onChange={(e) => setNote(e.target.value)}
                 />

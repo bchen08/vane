@@ -1,14 +1,14 @@
 /**
- * Grove exports. Every bundle is compiled from the Spec (ink on the living line) and carries its
- * provenance with it: DECISIONS.md, grove-provenance.json and AGENTS.md.
+ * Vane exports. Every bundle is compiled from the Spec (ink on the living line) and carries its
+ * provenance with it: DECISIONS.md, vane-provenance.json and AGENTS.md.
  *
- * DECISIONS.md and grove-provenance.json ship beside the spec to coding agents. They say whose each
+ * DECISIONS.md and vane-provenance.json ship beside the spec to coding agents. They say whose each
  * line was and what the pencil did for it; they do not carry the ladder of help or the defence —
  * how often a student asked for help and how they did in person is for the student and the
  * instructor (the `record` export), not for whoever builds the thing.
  */
 import { BUILDER, HELPER } from '../names';
-import type { Assignment, ExportTarget, FileMap, GroveEvent, ProjectType, ReadReason, Spec, Summary, TreeState } from '../types';
+import type { Assignment, ExportTarget, FileMap, VaneEvent, ProjectType, ReadReason, Spec, Summary, TreeState } from '../types';
 import { compileSpec, specLines } from '../spec';
 import { decisions, moveLabel, moveOf, summarize, whoseOf } from '../ledger';
 import { KIND_LABELS, featureWords, projectDef, specHeading } from '../stages';
@@ -55,7 +55,7 @@ function kindName(kind: string, project: ProjectType): string {
   return KIND_NAMES[kind] ?? kind;
 }
 
-export function decisionsMarkdown(s: TreeState, events: GroveEvent[]): string {
+export function decisionsMarkdown(s: TreeState, events: VaneEvent[]): string {
   const ds = decisions(s);
   const summary = summarize(s, events, { voice: 'author' });
   const project: ProjectType = s.project ?? 'app';
@@ -71,7 +71,7 @@ export function decisionsMarkdown(s: TreeState, events: GroveEvent[]): string {
   // "The AI" covers three different things. Where a decision began in pencil, say which one it was.
   if (ds.some((d) => d.move)) {
     out.push(
-      `Where a decision began in pencil, **What ${HELPER.the} did** says how it began: ${HELPER.the} sketched from the author's ${fMany}, or it gave one starting idea the author had asked for. A starting idea also carries the author's reason for taking it. Here "${HELPER.the}" is the AI helper inside Grove, which drafts in pencil when the author asks — not ${BUILDER.the} reading this file.`, '',
+      `Where a decision began in pencil, **What ${HELPER.the} did** says how it began: ${HELPER.the} sketched from the author's ${fMany}, or it gave one starting idea the author had asked for. A starting idea also carries the author's reason for taking it. Here "${HELPER.the}" is the AI helper inside Vane, which drafts in pencil when the author asks — not ${BUILDER.the} reading this file.`, '',
     );
   }
   // The brief is not a decision: it is listed apart, so nothing given is ever read as the author's choice.
@@ -134,7 +134,7 @@ function shippedSummary(summary: Summary): Omit<Summary, 'help' | 'defence' | 's
   return rest;
 }
 
-export function provenanceJson(s: TreeState, events: GroveEvent[], spec: Spec): string {
+export function provenanceJson(s: TreeState, events: VaneEvent[], spec: Spec): string {
   const headHash = events?.length ? events[events.length - 1].hash : (s.headHash ?? '');
   const lines = specLines(spec).map((l) => {
     const c = s.cards?.[l.cardId];
@@ -167,14 +167,14 @@ export function agentsMarkdown(spec: Spec, target: ExportTarget): string {
   const where: Record<ExportTarget, string> = {
     speckit: `\`specs/001-${spec.slug}/spec.md\` (with \`${sketchFileName(spec)}\` beside it and \`.specify/memory/constitution.md\`)`,
     kiro: `\`.kiro/specs/${spec.slug}/requirements.md\`, \`design.md\` and \`tasks.md\``,
-    figma: app ? '`grove-figma/SPEC.md` and the frames in `grove-figma/wireframes/`'
-      : '`grove-figma/SPEC.md` (this project has no screens, so there are no frames)',
+    figma: app ? '`vane-figma/SPEC.md` and the frames in `vane-figma/wireframes/`'
+      : '`vane-figma/SPEC.md` (this project has no screens, so there are no frames)',
     markdown: '`SPEC.md`',
     record: '`record/RECORD.md` (this bundle is the process record for a person to read; it is not a spec, so do not build from it)',
   };
   return [
     `# AGENTS.md — ${spec.title}`, '',
-    'You are a coding agent working from a spec that a person grew in Grove. Read this before you write any code.', '',
+    'You are a coding agent working from a spec that a person grew in Vane. Read this before you write any code.', '',
     '## What to build', '',
     `- The spec is ${where[target]}.`,
     ...(solving ? [
@@ -189,26 +189,26 @@ export function agentsMarkdown(spec: Spec, target: ExportTarget): string {
     ]),
     '- `DECISIONS.md` lists approaches that were dropped and why. Do not bring them back.', '',
     '## If anything is ambiguous, do NOT guess. Ask.', '',
-    'A wrong guess costs more than a question. Whenever you would have to assume something the spec does not say (a missing "done when", an unclear rule, a `[NEEDS CLARIFICATION]` marker, two readings of one sentence), ask the author through the Grove channel and wait for the answer.', '',
-    'With MCP: call the tool `grove_ask_question` with your question.', '',
+    'A wrong guess costs more than a question. Whenever you would have to assume something the spec does not say (a missing "done when", an unclear rule, a `[NEEDS CLARIFICATION]` marker, two readings of one sentence), ask the author through the Vane channel and wait for the answer.', '',
+    'With MCP: call the tool `vane_ask_question` with your question.', '',
     'Without MCP:', '',
     '```sh',
-    "curl -X POST $GROVE_URL/agent/$GROVE_TOKEN/questions -H 'content-type: application/json' -d '{\"question\":\"…\"}'",
+    "curl -X POST $VANE_URL/agent/$VANE_TOKEN/questions -H 'content-type: application/json' -d '{\"question\":\"…\"}'",
     '```', '',
     'Then read the answers:', '',
     '```sh',
-    'curl $GROVE_URL/agent/$GROVE_TOKEN/answers',
+    'curl $VANE_URL/agent/$VANE_TOKEN/answers',
     '```', '',
-    'The response lists `answered` (id, question, answer) and `open` (id, question). Ask one clear question at a time, say which part of the spec it is about, and do not build the unclear part until its answer arrives. The latest spec is always at `$GROVE_URL/agent/$GROVE_TOKEN/spec`.', '',
+    'The response lists `answered` (id, question, answer) and `open` (id, question). Ask one clear question at a time, say which part of the spec it is about, and do not build the unclear part until its answer arrives. The latest spec is always at `$VANE_URL/agent/$VANE_TOKEN/spec`.', '',
     '## Provenance', '',
-    '`grove-provenance.json` records, for every line of the spec, whether the author wrote it, reworded an AI proposal, or took it from the AI as written — and, for a line that began with the AI, what the AI did: wrote down the author\'s own words, sketched from their ' + fMany + ', or gave a starting idea they asked for. It is for people; it does not change what you build.', '',
+    '`vane-provenance.json` records, for every line of the spec, whether the author wrote it, reworded an AI proposal, or took it from the AI as written — and, for a line that began with the AI, what the AI did: wrote down the author\'s own words, sketched from their ' + fMany + ', or gave a starting idea they asked for. It is for people; it does not change what you build.', '',
     ...(anyGiven ? ['Some lines came with the assignment rather than from the author (`given` in the provenance file, listed under "Given with the assignment" in `DECISIONS.md`). They are part of the spec: build them like any other line.', ''] : []),
   ].join('\n');
 }
 
 /** `o.read` — why the sheet is on its class's read list (§4.10), when it is. Only the `record` export says so. */
 export function exportFiles(
-  target: ExportTarget, s: TreeState, events: GroveEvent[], assignment?: Assignment, o?: { read?: ReadReason | null },
+  target: ExportTarget, s: TreeState, events: VaneEvent[], assignment?: Assignment, o?: { read?: ReadReason | null },
 ): FileMap {
   const evs = [...(events ?? [])].sort((a, b) => a.seq - b.seq);
   const spec = compileSpec(s);
@@ -224,7 +224,7 @@ export function exportFiles(
   return {
     ...files,
     'DECISIONS.md': decisionsMarkdown(s, evs),
-    'grove-provenance.json': provenanceJson(s, evs, spec),
+    'vane-provenance.json': provenanceJson(s, evs, spec),
     'AGENTS.md': agentsMarkdown(spec, target),
   };
 }

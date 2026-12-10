@@ -146,7 +146,7 @@ export function outcomesInWords(d: { explained?: number; withHelp?: number; coul
 export function Bar(p: { title?: string; label: string; heading?: boolean; children?: ReactNode }) {
   return (
     <header className="bar">
-      <Link className="wordmark" to="/">Grove</Link>
+      <Link className="wordmark" to="/">Vane</Link>
       {p.title && (
         <>
           <span className="bar-sep" aria-hidden="true" />

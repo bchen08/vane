@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Actor, GroveEvent, GroveEventBody, NewCard, StageId, TreeState, Wire } from './types';
+import type { Actor, VaneEvent, VaneEventBody, NewCard, StageId, TreeState, Wire } from './types';
 import { canonicalJson } from './canonical';
 import { newId } from './ids';
 import { CHILD_OF, KIND_LABELS, KIND_PROMPTS, STAGES, kindsForStage, stageDef } from './stages';
@@ -12,18 +12,18 @@ import { CHECKS, defaultSettings, runChecks, stageReached } from './checks';
 
 /** A tiny scripted history: envelopes with fake hashes (hash = 'h' + seq). */
 class Sim {
-  events: GroveEvent[] = [];
+  events: VaneEvent[] = [];
   state: TreeState = emptyTree('t1');
   /** Validate (must be accepted) and apply. */
-  do(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  do(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const why = validate(this.state, body, actor);
     if (why !== null) throw new Error(`rejected ${body.type}: ${why}`);
     return this.force(body, actor);
   }
   /** Apply without validating. */
-  force(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  force(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const seq = this.events.length + 1;
-    const e: GroveEvent = {
+    const e: VaneEvent = {
       treeId: 't1', seq, at: new Date(Date.UTC(2026, 0, 1, 9, 0, seq)).toISOString(), actor, body,
       prev: seq === 1 ? '' : 'h' + (seq - 1), hash: 'h' + seq,
     };
@@ -31,7 +31,7 @@ class Sim {
     this.state = apply(this.state, e);
     return e;
   }
-  why(body: GroveEventBody, actor: Actor = 'student'): string | null {
+  why(body: VaneEventBody, actor: Actor = 'student'): string | null {
     return validate(this.state, body, actor);
   }
   write(id: string, stage: StageId, kind: NewCard['kind'], text: string, extra: Partial<NewCard> = {}): void {
@@ -130,9 +130,9 @@ describe('replay of a small scripted history', () => {
   it('apply is pure and unknown events only advance the chain', () => {
     const before = sim.state;
     const snapshot = JSON.stringify(before);
-    const e: GroveEvent = {
+    const e: VaneEvent = {
       treeId: 't1', seq: before.seq + 1, at: '2026-01-02T00:00:00.000Z', actor: 'system',
-      body: { type: 'something.new' } as unknown as GroveEventBody, prev: before.headHash, hash: 'hx',
+      body: { type: 'something.new' } as unknown as VaneEventBody, prev: before.headHash, hash: 'hx',
     };
     const after = apply(before, e);
     expect(JSON.stringify(before)).toBe(snapshot);
@@ -185,7 +185,7 @@ describe('the tick is for good', () => {
   });
   it('the scribe is retired: nothing is written down for a student any more, and what an old record holds is theirs', () => {
     const sim = planted();
-    const draft: GroveEventBody = { type: 'card.pencilled', card: { id: 'x', stage: 1, kind: 'observation', text: 'The sheet is always gone' }, role: 'scribe' };
+    const draft: VaneEventBody = { type: 'card.pencilled', card: { id: 'x', stage: 1, kind: 'observation', text: 'The sheet is always gone' }, role: 'scribe' };
     expect(sim.why(draft, 'ai')).toBe(SAY_IT_ON_THE_LINE);
     expect(sim.why(draft, 'system')).toBe(SAY_IT_ON_THE_LINE);
     // a record made before the change replays as it always did — and the words were the student's all along
@@ -347,7 +347,7 @@ describe('agent questions', () => {
   });
   it('the agent is put away: the AI may not draft the answer', () => {
     const sim = asked();
-    const draft: GroveEventBody = { type: 'card.pencilled', card: { id: 'ans', stage: 6, kind: 'answer', text: 'Yes', parentId: 'q1' }, role: 'skeptic' };
+    const draft: VaneEventBody = { type: 'card.pencilled', card: { id: 'ans', stage: 6, kind: 'answer', text: 'Yes', parentId: 'q1' }, role: 'skeptic' };
     expect(sim.why(draft, 'ai')).toBe("The agent does not help with the coding agent's questions. They are yours to answer.");
     expect(sim.why(draft, 'system')).toBe("The agent does not help with the coding agent's questions. They are yours to answer.");
     expect(openQuestions(sim.state, sim.state.tip).map((c) => c.id)).toEqual(['q1']);
@@ -381,12 +381,12 @@ describe('validate', () => {
   });
   it('checks who may do what', () => {
     const sim = planted();
-    const pencilled: GroveEventBody = { type: 'card.pencilled', card: { id: 'p', stage: 1, kind: 'question', text: 'x' }, role: 'skeptic' };
+    const pencilled: VaneEventBody = { type: 'card.pencilled', card: { id: 'p', stage: 1, kind: 'question', text: 'x' }, role: 'skeptic' };
     expect(sim.why(pencilled, 'student')).toBeTruthy();
     expect(sim.why(pencilled, 'agent')).toBeTruthy();
     expect(sim.why(pencilled, 'ai')).toBeNull();
     expect(sim.why({ type: 'ai.asked', requestId: 'r', role: 'skeptic', stage: 1, produced: 0 }, 'student')).toBeTruthy();
-    const ask: GroveEventBody = { type: 'agent.asked', card: { id: 'q', stage: 6, kind: 'question', text: 'Why?' }, handoffId: 'h' };
+    const ask: VaneEventBody = { type: 'agent.asked', card: { id: 'q', stage: 6, kind: 'question', text: 'Why?' }, handoffId: 'h' };
     expect(sim.why(ask, 'student')).toBeTruthy();
     expect(sim.why(ask, 'ai')).toBeTruthy();
     expect(sim.why(ask, 'agent')).toBeNull();
@@ -422,7 +422,7 @@ describe('validate', () => {
   });
   it('checks forks', () => {
     const sim = planted();
-    const f = (p: Partial<Extract<GroveEventBody, { type: 'branch.forked' }>>) =>
+    const f = (p: Partial<Extract<VaneEventBody, { type: 'branch.forked' }>>) =>
       sim.why({ type: 'branch.forked', leafId: 'trunk', atStage: 3, newBranchId: 'b', name: 'B', splitBranchId: 'a', splitName: 'A', ...p });
     expect(f({})).toBeNull();
     expect(f({ atStage: 0 as StageId })).toBeTruthy();

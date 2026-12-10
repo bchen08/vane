@@ -1,11 +1,11 @@
 /**
- * Grove — given marks (CLAUDE.md §4.5), pinned as black-box properties.
+ * Vane — given marks (CLAUDE.md §4.5), pinned as black-box properties.
  * A given mark is printed on the sheet with the assignment: only the instructor can give it, it is
  * locked, it is on every branch, it reaches the spec — and it is never the student's decision.
  * Events go in through validate() + apply(); the assertions read only what the public functions give back.
  */
 import { describe, expect, it } from 'vitest';
-import type { Actor, ExportTarget, GivenMark, GroveEvent, GroveEventBody, NewCard, StageId, TreeState } from './types';
+import type { Actor, ExportTarget, GivenMark, VaneEvent, VaneEventBody, NewCard, StageId, TreeState } from './types';
 import { GIVEN_LOCKED, LIMITS, apply, emptyTree, replay, validate } from './reducer';
 import { cardsInView, givenCards, inkInView, isCut, isGiven, kids, kidsInView, leaves } from './view';
 import { CHECKS, defaultSettings, givenCheckIds, maxPointsFor, runChecks, stageReached } from './checks';
@@ -18,17 +18,17 @@ const LOCKED = 'This came with the assignment. It stays as it is.';
 
 /** A tiny scripted history: envelopes with fake hashes (hash = 'h' + seq), as in core.test.ts. */
 class Sim {
-  events: GroveEvent[] = [];
+  events: VaneEvent[] = [];
   state: TreeState = emptyTree('g1');
-  do(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  do(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const why = validate(this.state, body, actor);
     if (why !== null) throw new Error(`rejected ${actor} ${body.type}: ${why}`);
     return this.force(body, actor);
   }
   /** Apply without validating. */
-  force(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  force(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const seq = this.events.length + 1;
-    const e: GroveEvent = {
+    const e: VaneEvent = {
       treeId: 'g1', seq, at: new Date(Date.UTC(2026, 11, 1, 9, 0, seq)).toISOString(), actor, body,
       prev: seq === 1 ? '' : 'h' + (seq - 1), hash: 'h' + seq,
     };
@@ -36,7 +36,7 @@ class Sim {
     this.state = apply(this.state, e);
     return e;
   }
-  why(body: GroveEventBody, actor: Actor = 'student'): string | null {
+  why(body: VaneEventBody, actor: Actor = 'student'): string | null {
     return validate(this.state, body, actor);
   }
   write(id: string, stage: StageId, kind: NewCard['kind'], text: string, extra: Partial<NewCard> = {}): void {
@@ -55,7 +55,7 @@ class Sim {
   }
 }
 
-const given = (id: string, stage: StageId, kind: NewCard['kind'], text: string): GroveEventBody =>
+const given = (id: string, stage: StageId, kind: NewCard['kind'], text: string): VaneEventBody =>
   ({ type: 'card.given', card: { id, stage, kind, text } });
 
 /** The whole brief: every check the given marks can settle on their own is settled. */
@@ -110,7 +110,7 @@ describe('card.given — only the instructor, only a top-level mark on its own p
   it('is refused with a parent', () => {
     const sim = planted([{ id: 'gf1', stage: 4, kind: 'feature', text: 'See whose turn it is tonight' }]);
     sim.write('q1', 4, 'question', 'Is one page enough?');
-    const hung: GroveEventBody = { type: 'card.given', card: { id: 'gx', stage: 4, kind: 'cut', text: 'Hung under a feature', parentId: 'gf1' } };
+    const hung: VaneEventBody = { type: 'card.given', card: { id: 'gx', stage: 4, kind: 'cut', text: 'Hung under a feature', parentId: 'gf1' } };
     expect(sim.why(hung, 'instructor')).toMatch(/stands on its own/i);
     expect(sim.why({ type: 'card.given', card: { id: 'gx', stage: 4, kind: 'feature', text: 'Pinned to a question', parentId: 'q1' } }, 'system')).not.toBeNull();
   });
@@ -186,7 +186,7 @@ describe('a given mark — in ink, the instructor\'s, no tick, locked', () => {
   it('cannot be erased, edited or moved — by anyone, with the same sentence each time', () => {
     const sim = planted([{ id: 'gf1', stage: 4, kind: 'feature', text: 'See whose turn it is tonight' }]);
     expect(GIVEN_LOCKED).toBe(LOCKED);
-    const tries: GroveEventBody[] = [
+    const tries: VaneEventBody[] = [
       { type: 'card.erased', cardId: 'gf1' },
       { type: 'card.edited', cardId: 'gf1', text: 'Reworded' },
       { type: 'card.edited', cardId: 'gf1', pasted: true },
@@ -224,7 +224,7 @@ describe('a given mark — in ink, the instructor\'s, no tick, locked', () => {
     expect(isCut(sim.state, sim.state.cards.go1.branchId)).toBe(true);
     for (const body of [
       { type: 'card.erased', cardId: 'go1' }, { type: 'card.edited', cardId: 'go1', text: 'x' }, { type: 'card.moved', cardId: 'go1', order: 3 },
-    ] as GroveEventBody[]) expect(sim.why(body)).toBe(LOCKED);
+    ] as VaneEventBody[]) expect(sim.why(body)).toBe(LOCKED);
     // the student's own mark on the cut trunk gets the cut-branch sentence instead
     expect(sim.why({ type: 'card.erased', cardId: 'o2' })).toMatch(/has been cut/i);
   });
@@ -346,7 +346,7 @@ describe('given marks reach the spec and every export, and are never the student
   const spec = compileSpec(state);
   const TARGETS: ExportTarget[] = ['speckit', 'kiro', 'figma', 'markdown'];
   const MAIN: Record<string, RegExp> = {
-    speckit: /^specs\/[^/]+\/spec\.md$/, kiro: /^\.kiro\/specs\/[^/]+\/requirements\.md$/, figma: /^grove-figma\/SPEC\.md$/, markdown: /^SPEC\.md$/,
+    speckit: /^specs\/[^/]+\/spec\.md$/, kiro: /^\.kiro\/specs\/[^/]+\/requirements\.md$/, figma: /^vane-figma\/SPEC\.md$/, markdown: /^SPEC\.md$/,
   };
 
   it('compileSpec carries every given line, marked given; nobody else\'s line has the key', () => {
@@ -410,7 +410,7 @@ describe('given marks reach the spec and every export, and are never the student
       expect(Object.keys(files)).toEqual(Object.keys(own));
       let carried = 0;
       for (const name of Object.keys(files)) {
-        if (name === 'DECISIONS.md' || name === 'grove-provenance.json' || name === 'AGENTS.md') continue;
+        if (name === 'DECISIONS.md' || name === 'vane-provenance.json' || name === 'AGENTS.md') continue;
         // the spec text an agent builds from is the same whoever wrote the brief; only the two files that
         // count provenance (the ticked spec, the constitution's "how this was made") say which lines were given
         if (name !== '.specify/memory/constitution.md' && name !== 'SPEC.ticked.md') expect(files[name], `${target}:${name}`).toBe(own[name]);
@@ -436,7 +436,7 @@ describe('given marks reach the spec and every export, and are never the student
       }
       expect(decisionsSection).toContain('OWN_DONE');
       expect(decisionsSection).toContain('under the given feature');
-      const prov = JSON.parse(files['grove-provenance.json']) as { project: string; summary: { given: number }; lines: { cardId: string; whose: string }[] };
+      const prov = JSON.parse(files['vane-provenance.json']) as { project: string; summary: { given: number }; lines: { cardId: string; whose: string }[] };
       expect(prov.project).toBe('app');
       expect(prov.summary.given).toBe(BRIEF.length);
       for (const g of BRIEF) expect(prov.lines.find((l) => l.cardId === g.id)?.whose, g.id).toBe('given');
@@ -448,7 +448,7 @@ describe('given marks reach the spec and every export, and are never the student
 
   it('the record export holds the card.given events like any other, and names what was given', () => {
     const rec = exportFiles('record', state, events);
-    const lines = rec['record/events.jsonl'].trim().split('\n').map((l) => JSON.parse(l) as GroveEvent);
+    const lines = rec['record/events.jsonl'].trim().split('\n').map((l) => JSON.parse(l) as VaneEvent);
     expect(lines).toHaveLength(events.length);
     expect(lines.filter((e) => e.body.type === 'card.given')).toHaveLength(BRIEF.length);
     expect(lines.filter((e) => e.body.type === 'card.given').every((e) => e.actor === 'instructor')).toBe(true);

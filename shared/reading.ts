@@ -1,5 +1,5 @@
 /**
- * Grove — the reading: a student's record as it is read first (CLAUDE.md §4.10).
+ * Vane — the reading: a student's record as it is read first (CLAUDE.md §4.10).
  *
  * Nobody should have to read a log, and nobody should be handed a paragraph about one. What the instructor —
  * and the student, who sees the same — meets first is five rows, always in this order:
@@ -8,7 +8,7 @@
  *   2. In their words  the student's own sentences at the decisions the agent may never draft
  *   3. Whose           who made the decisions: own, reworded, taken from the agent as written
  *   4. To ask          every question to ask in person, with the fact on the record that raised it
- *   5. Not recorded    what Grove cannot see: the student's own line about help from outside it
+ *   5. Not recorded    what Vane cannot see: the student's own line about help from outside it
  *
  * The order is the point. A reader settles on what they see first, so the student's words come before any
  * count of the agent's, and a flag is shown only where it ends: in a question. Pure functions of
@@ -17,7 +17,7 @@
 import { runChecks } from './checks';
 import { defenceMarks, defencePlan, flagsFor, summarize } from './ledger';
 import type { Voice } from './ledger';
-import type { AssignmentSettings, Card, GroveEvent, Reading, ReadingAsk, ReadingWords, TreeState } from './types';
+import type { AssignmentSettings, Card, VaneEvent, Reading, ReadingAsk, ReadingWords, TreeState } from './types';
 import { cardsInView } from './view';
 
 /** A starting idea in ink: the one mark the student takes with a reason. */
@@ -62,7 +62,7 @@ export function ownWords(s: TreeState): ReadingWords[] {
  * questions to ask instead of one. Every count is the same whoever reads.
  */
 export function reading(
-  s: TreeState, events: GroveEvent[], settings?: AssignmentSettings, o?: { voice?: Voice; drawn?: boolean },
+  s: TreeState, events: VaneEvent[], settings?: AssignmentSettings, o?: { voice?: Voice; drawn?: boolean },
 ): Reading {
   const hasTip = !!(s.tip && s.branches?.[s.tip]);
   // Checks the given marks settle on their own are set aside: not the student's, so not counted here either.

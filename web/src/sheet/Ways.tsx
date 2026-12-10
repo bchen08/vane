@@ -1,6 +1,6 @@
 /**
  * Ways — alternatives on the page (CLAUDE.md §4.9). Growing another way and cutting one with a reason is what
- * Grove does that a question-and-answer spec tool does not, so it lives where the student is looking:
+ * Vane does that a question-and-answer spec tool does not, so it lives where the student is looking:
  *   · "Another way" beside the page's heading — one click on a lens, or a typed name, forks at this stage;
  *   · where ways fork, the page lays them side by side: the one you are on is written in as usual, the others
  *     are read, with "Work here", the shears ("Why?") or — when cut — the reason and "Regraft" ("What changed?").
@@ -10,7 +10,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Branch, StageId, TreeState } from '../../../shared/types';
 import { lensesFor } from '../../../shared/stages';
 import { isCut, pathTo } from '../../../shared/view';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { saveDrafts } from '../lib/drafts';
 import { OneLine, Pop } from '../ui/Pop';
 import { Fork, Graft, Shears } from '../ui/icons';
@@ -22,18 +22,18 @@ const NAME_MAX = 80;
 
 /** A lens, or a name, and the page forks here. The student lands on the new, empty way. */
 function WayPicker(p: { stage: StageId; taken?: string[]; focus?: boolean; done?: () => void }) {
-  const project = useGrove((s) => s.state?.project ?? 'app');
-  const fork = useGrove((s) => s.fork);
+  const project = useVane((s) => s.state?.project ?? 'app');
+  const fork = useVane((s) => s.fork);
   const [name, setName] = useState('');
   const taken = new Set((p.taken ?? []).map((n) => n.trim().toLowerCase()));
   const lenses = lensesFor(project).filter((l) => !taken.has(l.name.toLowerCase()));
 
   const grow = (called: string) => {
     const n = called.trim().slice(0, NAME_MAX);
-    if (!n || !useGrove.getState().state) return;
+    if (!n || !useVane.getState().state) return;
     // what is typed on the way so far is saved to it first: the way is named from its first mark
     saveDrafts();
-    const s = useGrove.getState().state;
+    const s = useVane.getState().state;
     if (!s) return;
     p.done?.();
     setName('');
@@ -96,7 +96,7 @@ export function FirstWays(p: { state: TreeState; stage: StageId; children: React
 
 /** The shears: one field — "Why?" — and the cut. An empty reason is not sent (the server refuses it too). */
 export function CutWay(p: { branch: Branch }) {
-  const prune = useGrove((s) => s.prune);
+  const prune = useVane((s) => s.prune);
   return (
     <Pop
       label={`Cut ${p.branch.name}`} align="end" className="reason-pop"
@@ -113,8 +113,8 @@ export function CutWay(p: { branch: Branch }) {
 
 /** Bring a cut way back: one field — "What changed?". The cut and the regraft both stay on the record. */
 export function RegraftWay(p: { branch: Branch }) {
-  const regraft = useGrove((s) => s.regraft);
-  const viewBranch = useGrove((s) => s.viewBranch);
+  const regraft = useVane((s) => s.regraft);
+  const viewBranch = useVane((s) => s.viewBranch);
   return (
     <Pop
       label={`Regraft ${p.branch.name}`} align="end" className="reason-pop"
@@ -134,7 +134,7 @@ export function RegraftWay(p: { branch: Branch }) {
 
 /** A way's name. On a living way that can be written it is a button: click, type, Enter — `branch.renamed`. */
 function WayName(p: { branch: Branch; editable: boolean }) {
-  const act = useGrove((s) => s.act);
+  const act = useVane((s) => s.act);
   const [draft, setDraft] = useState<string | null>(null);
   const name = p.branch.name || 'Unnamed';
   if (draft !== null) {
@@ -172,8 +172,8 @@ export function Ways(p: {
   more: 'question' | 'note' | null;
 }) {
   const { state, ways, stage, canWrite, reading } = p;
-  const moveTip = useGrove((s) => s.moveTip);
-  const viewBranch = useGrove((s) => s.viewBranch);
+  const moveTip = useVane((s) => s.moveTip);
+  const viewBranch = useVane((s) => s.viewBranch);
 
   const readLine = new Set(pathTo(state, p.leafId).map((b) => b.id));
   const cols = ways.alternatives.map((alt) => {

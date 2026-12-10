@@ -1,5 +1,5 @@
 /**
- * Grove — shared contract. Every module (shared, server, web) codes against this file.
+ * Vane — shared contract. Every module (shared, server, web) codes against this file.
  * Pure types + a few constants. No runtime dependencies. Do not change shapes without
  * updating CLAUDE.md §4 (Domain model) and §5 (Events).
  */
@@ -136,7 +136,7 @@ export interface Handoff { id: string; target: 'dryrun' | 'agent'; agentName?: s
 export type HelpRung = 1 | 2 | 3;
 /** One time a stuck student asked for help on a line ("line" = a kind on a stage). */
 export interface HelpAsk { seq: number; at: string; stage: StageId; kind: CardKind; rung: HelpRung; hadOwn: boolean }
-/** An instructor's own worked example for rung 2 (shown before Grove's own). */
+/** An instructor's own worked example for rung 2 (shown before Vane's own). */
 export interface HelpExample { kind: CardKind; text: string }
 export type DefenceOutcome = 'explained' | 'with-help' | 'could-not';
 /** What happened when a defence prompt was asked in person. A later mark for the same prompt replaces the earlier one in the view; both stay in the log. */
@@ -170,7 +170,7 @@ export interface TreeState {
 // ───────────────────────── Events (append-only log) ─────────────────────────
 export type Actor = 'student' | 'ai' | 'agent' | 'instructor' | 'system';
 
-export type GroveEventBody =
+export type VaneEventBody =
   | { type: 'tree.planted'; title: string; trunkId: string; trunkName?: string; project?: ProjectType }
   | { type: 'tree.titled'; title: string }
   | { type: 'stage.entered'; stage: StageId }
@@ -210,20 +210,20 @@ export type GroveEventBody =
   | { type: 'tree.submitted'; note?: string }
   | { type: 'tree.reopened'; reason?: string };
 
-export type GroveEventType = GroveEventBody['type'];
+export type VaneEventType = VaneEventBody['type'];
 
-export interface GroveEvent {
+export interface VaneEvent {
   treeId: string;
   seq: number;        // 1-based, gapless per tree
   at: string;         // ISO timestamp, set by the server
   actor: Actor;
-  body: GroveEventBody;
+  body: VaneEventBody;
   prev: string;       // hash of previous event ('' for seq 1)
   hash: string;       // sha256 hex of `${prev}\n${canonicalJson({treeId,seq,at,actor,body})}`
 }
 
 /** Event types a signed-in student may POST directly. Everything else is produced server-side. */
-export const STUDENT_EVENT_TYPES: GroveEventType[] = [
+export const STUDENT_EVENT_TYPES: VaneEventType[] = [
   'tree.titled', 'stage.entered', 'tip.moved', 'card.written', 'card.inked', 'card.erased', 'card.edited',
   'card.moved', 'branch.forked', 'branch.renamed', 'branch.pruned', 'branch.regrafted',
 ];
@@ -343,7 +343,7 @@ export interface Reading {
   whose: Summary;
   /** 4 · what to ask in person: every question to be asked, and every question a flag raised. */
   ask: ReadingAsk[];
-  /** 5 · what the record cannot see: the student's own line, at hand-in, about help from outside Grove ('' when none). */
+  /** 5 · what the record cannot see: the student's own line, at hand-in, about help from outside Vane ('' when none). */
   outside: string;
 }
 
@@ -436,23 +436,23 @@ export interface MeResponse {
 /** Why a handed-in sheet is on the list to be read closely (§4.10): its record raised a question, or the draw picked it. */
 export type ReadReason = 'flag' | 'draw';
 /** `read` — set once the sheet is handed in and on the read list; the student sees it too (invariant 10). */
-export interface TreeResponse { meta: TreeMeta; assignment: Assignment; events: GroveEvent[]; canWrite: boolean; read?: ReadReason | null }
-export interface AppendResponse { events: GroveEvent[] }
+export interface TreeResponse { meta: TreeMeta; assignment: Assignment; events: VaneEvent[]; canWrite: boolean; read?: ReadReason | null }
+export interface AppendResponse { events: VaneEvent[] }
 export interface AiRequestBody { role: 'skeptic' | 'sketcher'; stage: StageId; leafId: string; focusCardId?: string }
-export interface AiResponse { events: GroveEvent[]; engine: 'claude' | 'offline'; message?: string }
+export interface AiResponse { events: VaneEvent[]; engine: 'claude' | 'offline'; message?: string }
 /** POST /api/trees/:id/help — rungs 1 and 2 (no model). */
 export interface HelpRequestBody { leafId: string; stage: StageId; kind: CardKind; rung: 1 | 2 }
 /** `openers` — rung 1: up to three sentence openers for that line (the worksheet's; never an idea). */
-export interface HelpResponse { events: GroveEvent[]; openers?: string[]; example?: { about: string; text: string; own: boolean } | null }
+export interface HelpResponse { events: VaneEvent[]; openers?: string[]; example?: { about: string; text: string; own: boolean } | null }
 /** POST /api/trees/:id/start — rung 3. Answers as newline-delimited JSON, one StartChunk per line. */
 export interface StartRequestBody { leafId: string; stage: StageId; kind: CardKind }
 export type StartChunk =
   | { delta: string }                                                        // the idea, as it is written
-  | { done: true; events: GroveEvent[]; engine: 'claude' | 'offline'; message?: string }
+  | { done: true; events: VaneEvent[]; engine: 'claude' | 'offline'; message?: string }
   | { error: string };
 export interface DefenceRequest { prompt: string; outcome: DefenceOutcome; note?: string }
 export interface HandoffInfo { id: string; token: string; target: 'dryrun' | 'agent'; specUrl: string; questionsUrl: string; answersUrl: string; mcpConfig: string; agentsMd: string }
-export interface HandoffResponse { events: GroveEvent[]; handoff: HandoffInfo }
+export interface HandoffResponse { events: VaneEvent[]; handoff: HandoffInfo }
 export interface VerifyResponse { ok: boolean; count: number; headHash: string; brokenAtSeq?: number; submittedHeadHash?: string; lmsAnchoredHash?: string; anchoredMatches?: boolean }
 export interface OrchardRow {
   meta: TreeMeta;

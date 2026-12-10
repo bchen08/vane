@@ -1,5 +1,5 @@
 /**
- * Grove — hand-off (CLAUDE.md §3.1 "Hand-off", §7.3, §10).
+ * Vane — hand-off (CLAUDE.md §3.1 "Hand-off", §7.3, §10).
  *
  *  · handoffRouter — the student opens a hand-off: a *dry run* (a built-in agent reads the spec and asks
  *    what it would have to guess) or a *real agent* (a token-scoped channel a coding agent uses to read
@@ -17,7 +17,7 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db } from './db';
-import { appendEvents, loadState, GroveError } from './events';
+import { appendEvents, loadState, VaneError } from './events';
 import { requireUser, assertCanRead, assertCanWrite } from './auth';
 import { claudeAvailable, claudeJson } from './claude';
 import { compileSpec, specMarkdown, specHash } from '../shared/spec';
@@ -26,7 +26,7 @@ import { newId } from '../shared/ids';
 import { projectDef } from '../shared/stages';
 import { cardsInView, inkInView, kids, openQuestions } from '../shared/view';
 import type {
-  Card, GroveEvent, GroveEventBody, HandoffInfo, HandoffResponse, NewCard, Spec, SpecLine, StageId, TreeState,
+  Card, VaneEvent, VaneEventBody, HandoffInfo, HandoffResponse, NewCard, Spec, SpecLine, StageId, TreeState,
 } from '../shared/types';
 
 db.exec(`CREATE TABLE IF NOT EXISTS handoffs (
@@ -50,7 +50,7 @@ const MAX_QUESTIONS_PER_HANDOFF = 30;
 const MAX_QUESTION_CHARS = 600;
 const MAX_AGENT_NAME_CHARS = 40;
 const DRY_RUN_AGENT = 'Dry-run agent';
-const MCP_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'mcp', 'grove-mcp.ts');
+const MCP_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'mcp', 'vane-mcp.ts');
 
 const DRY_RUN_SYSTEM =
   'You are a coding agent about to build this spec. You may not guess. List at most five questions you would ' +
@@ -87,7 +87,7 @@ const DRY_RUN_SCHEMA = {
 
 // ───────────────────────── helpers ─────────────────────────
 function baseUrl(): string {
-  return `http://localhost:${process.env.GROVE_PORT ?? 4747}`;
+  return `http://localhost:${process.env.VANE_PORT ?? 4747}`;
 }
 
 /** "a command-line tool" — what kind of thing the spec describes, for sentences addressed to an agent. */
@@ -103,19 +103,19 @@ function infoOf(row: HandoffRow): HandoffInfo {
   const answersUrl = `${base}/agent/${row.token}/answers`;
   const mcpConfig = JSON.stringify({
     mcpServers: {
-      grove: {
+      vane: {
         type: 'stdio',
         command: 'npx',
         args: ['tsx', MCP_PATH],
-        env: { GROVE_URL: base, GROVE_TOKEN: row.token },
+        env: { VANE_URL: base, VANE_TOKEN: row.token },
       },
     },
   }, null, 2);
   const agentsMd = [
     '# AGENTS.md',
     '',
-    `The spec describes ${whatItIs(row.treeId)}. Build only what the spec says. If anything is ambiguous, do not guess: ask through Grove ` +
-      `(MCP tool grove_ask_question, or curl POST ${questionsUrl} with {"question":"…"}), ` +
+    `The spec describes ${whatItIs(row.treeId)}. Build only what the spec says. If anything is ambiguous, do not guess: ask through Vane ` +
+      `(MCP tool vane_ask_question, or curl POST ${questionsUrl} with {"question":"…"}), ` +
       `then check ${answersUrl} and continue once answered. Read the spec at ${specUrl}.`,
     '',
   ].join('\n');
@@ -123,7 +123,7 @@ function infoOf(row: HandoffRow): HandoffInfo {
 }
 
 function fail(res: Response, e: unknown): void {
-  if (e instanceof GroveError) {
+  if (e instanceof VaneError) {
     res.status(e.status).json({ error: e.message });
     return;
   }
@@ -227,7 +227,7 @@ handoffRouter.post('/api/trees/:id/handoff', requireUser, json({ limit: '50kb' }
     const body = (req.body ?? {}) as { target?: unknown; agentName?: unknown };
     const target = body.target;
     if (target !== 'dryrun' && target !== 'agent') {
-      throw new GroveError(400, 'Choose a dry run or a real coding agent.');
+      throw new VaneError(400, 'Choose a dry run or a real coding agent.');
     }
     const agentName = clean(body.agentName, MAX_AGENT_NAME_CHARS) || undefined;
 
@@ -239,10 +239,10 @@ handoffRouter.post('/api/trees/:id/handoff', requireUser, json({ limit: '50kb' }
       agentName: agentName ?? null, specHash: hash, createdAt: new Date().toISOString(),
     };
 
-    const opened: GroveEventBody = { type: 'handoff.opened', handoffId: row.id, target, specHash: hash };
+    const opened: VaneEventBody = { type: 'handoff.opened', handoffId: row.id, target, specHash: hash };
     if (agentName) opened.agentName = agentName;
     // Record first: if the tree is handed in (or anything else is wrong) no token is minted.
-    const events: GroveEvent[] = appendEvents(treeId, 'system', [opened]);
+    const events: VaneEvent[] = appendEvents(treeId, 'system', [opened]);
     db.prepare('INSERT INTO handoffs (id, treeId, token, target, agentName, specHash, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(row.id, row.treeId, row.token, row.target, row.agentName, row.specHash, row.createdAt);
 
@@ -254,7 +254,7 @@ handoffRouter.post('/api/trees/:id/handoff', requireUser, json({ limit: '50kb' }
       const onSheet = new Set(
         cardsInView(state, state.tip).filter((c) => c.kind === 'question').map((c) => normalise(c.text)),
       );
-      const bodies: GroveEventBody[] = [];
+      const bodies: VaneEventBody[] = [];
       for (const q of asked) {
         const key = normalise(q.text);
         if (!key || onSheet.has(key)) continue;
@@ -315,7 +315,7 @@ agentRouter.get('/agent/:token/spec', (req: Request, res: Response) => {
     const spec = compileSpec(loadState(row.treeId));
     const title = (spec.title || 'Untitled idea').replace(/-{2,}/g, '—').replace(/[\r\n]+/g, ' ');
     const header = [
-      `<!-- Grove spec: ${title} -->`,
+      `<!-- Vane spec: ${title} -->`,
       `<!-- spec hash: ${specHash(spec)} -->`,
       '<!-- compiled from ink only -->',
     ].join('\n');
@@ -332,22 +332,22 @@ agentRouter.post('/agent/:token/questions', json({ limit: '50kb' }), (req: Reque
     const body = (req.body ?? {}) as { question?: unknown; about?: unknown; agent?: unknown };
     const question = typeof body.question === 'string' ? body.question.trim() : '';
     if (question.length < 1 || question.length > MAX_QUESTION_CHARS) {
-      throw new GroveError(400, `Send {"question": "…"} — one question, 1 to ${MAX_QUESTION_CHARS} characters.`);
+      throw new VaneError(400, `Send {"question": "…"} — one question, 1 to ${MAX_QUESTION_CHARS} characters.`);
     }
     if (body.about !== undefined && body.about !== null && typeof body.about !== 'string') {
-      throw new GroveError(400, '"about" must be a card id from the spec.');
+      throw new VaneError(400, '"about" must be a card id from the spec.');
     }
     if (body.agent !== undefined && body.agent !== null && (typeof body.agent !== 'string' || body.agent.trim().length > MAX_AGENT_NAME_CHARS)) {
-      throw new GroveError(400, `"agent" must be a name of at most ${MAX_AGENT_NAME_CHARS} characters.`);
+      throw new VaneError(400, `"agent" must be a name of at most ${MAX_AGENT_NAME_CHARS} characters.`);
     }
 
     const state = loadState(row.treeId);
     if (state.submitted) {
-      throw new GroveError(409, 'This tree has been handed in. It is read-only, so questions can no longer be asked.');
+      throw new VaneError(409, 'This tree has been handed in. It is read-only, so questions can no longer be asked.');
     }
     const already = Object.values(state.cards).filter((c) => c.kind === 'question' && c.qSource === 'agent' && c.handoffId === row.id).length;
     if (already >= MAX_QUESTIONS_PER_HANDOFF) {
-      throw new GroveError(429, `This hand-off has reached its limit of ${MAX_QUESTIONS_PER_HANDOFF} questions.`);
+      throw new VaneError(429, `This hand-off has reached its limit of ${MAX_QUESTIONS_PER_HANDOFF} questions.`);
     }
 
     const agentName = (typeof body.agent === 'string' && body.agent.trim()) || row.agentName || 'Coding agent';
@@ -361,7 +361,7 @@ agentRouter.post('/agent/:token/questions', json({ limit: '50kb' }), (req: Reque
       appendEvents(row.treeId, 'agent', [{ type: 'agent.asked', handoffId: row.id, card }]);
     } catch (e) {
       // The shared validator refused it — in practice, the tree was handed in a moment ago.
-      if (e instanceof GroveError && e.status !== 404) throw new GroveError(409, e.message);
+      if (e instanceof VaneError && e.status !== 404) throw new VaneError(409, e.message);
       throw e;
     }
     res.json({ id: card.id });

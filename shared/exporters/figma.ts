@@ -1,5 +1,5 @@
 /**
- * Grove → Figma Specs bundle: a specs-ready Markdown file, one SVG wireframe per screen, and annotations.
+ * Vane → Figma Specs bundle: a specs-ready Markdown file, one SVG wireframe per screen, and annotations.
  */
 import type { FileMap, Spec } from '../types';
 import { slugify, specMarkdown } from '../spec';
@@ -14,8 +14,8 @@ export function figmaFiles(spec: Spec): FileMap {
     const def = projectDef(spec.project);
     const name = def.name.charAt(0).toLowerCase() + def.name.slice(1);
     return {
-      'grove-figma/SPEC.md': specMarkdown(spec),
-      'grove-figma/README.md': [
+      'vane-figma/SPEC.md': specMarkdown(spec),
+      'vane-figma/README.md': [
         `# ${spec.title} — Figma Specs bundle`, '',
         `This project is ${name}, so it has no screens: there are no wireframes and no annotations in this bundle.`, '',
         `\`SPEC.md\` is the whole spec, with its ${def.sketch.many} under “${def.sketch.section}”. Everything in it comes from ink on the living line of the tree. You can still drag it onto a Figma or FigJam canvas to keep it as a Spec; for building, the Spec Kit, Kiro or Markdown export is the better fit.`, '',
@@ -32,7 +32,7 @@ export function figmaFiles(spec: Spec): FileMap {
   spec.screens.forEach((sc, i) => {
     const name = one(sc.name.text) || `Screen ${i + 1}`;
     const file = `wireframes/${String(i + 1).padStart(2, '0')}-${slugify(name)}.svg`;
-    files[`grove-figma/${file}`] = wireToSvg(sc.wire, { name, tone: 'ink' });
+    files[`vane-figma/${file}`] = wireToSvg(sc.wire, { name, tone: 'ink' });
     const shown = sc.shows.map((id) => featureById.get(id)).filter((f) => !!f);
     const reqIds = shown.map((f) => `F${f!.n}`);
     const layers = wireLayerNames(sc.wire);
@@ -58,11 +58,11 @@ export function figmaFiles(spec: Spec): FileMap {
     }
   });
 
-  files['grove-figma/SPEC.md'] = specMarkdown(spec).trimEnd() + '\n\n' + notes.join('\n').trimEnd() + '\n';
-  files['grove-figma/annotations.json'] = JSON.stringify(annotations, null, 2) + '\n';
-  files['grove-figma/README.md'] = [
+  files['vane-figma/SPEC.md'] = specMarkdown(spec).trimEnd() + '\n\n' + notes.join('\n').trimEnd() + '\n';
+  files['vane-figma/annotations.json'] = JSON.stringify(annotations, null, 2) + '\n';
+  files['vane-figma/README.md'] = [
     `# ${spec.title} — Figma Specs bundle`, '',
-    'Exported from Grove. Everything here comes from ink on the living line of the tree.', '',
+    'Exported from Vane. Everything here comes from ink on the living line of the tree.', '',
     '## Import', '',
     '1. Open a Figma design file or a FigJam board.',
     '2. Drag `SPEC.md` onto the canvas. Figma turns a Markdown file into a Spec; agents can then read it through Figma\'s MCP server.',

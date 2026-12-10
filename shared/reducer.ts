@@ -1,6 +1,6 @@
 import { BUILDER, HELPER } from './names';
 import type {
-  Actor, AiRole, Branch, Card, CardKind, DefenceMark, DefenceOutcome, GroveEvent, GroveEventBody, HelpAsk, NewCard,
+  Actor, AiRole, Branch, Card, CardKind, DefenceMark, DefenceOutcome, VaneEvent, VaneEventBody, HelpAsk, NewCard,
   ProjectType, StageId, TreeState,
 } from './types';
 import { GIVEN_KIND_STAGE, KIND_LABELS, canStart, isProjectType, projectDef, stuckKinds } from './stages';
@@ -45,7 +45,7 @@ export function emptyTree(treeId: string): TreeState {
 }
 
 /** State as of the whole history, or as of `uptoSeq` (inclusive). */
-export function replay(events: GroveEvent[], uptoSeq?: number): TreeState {
+export function replay(events: VaneEvent[], uptoSeq?: number): TreeState {
   let s = emptyTree(events.length ? events[0].treeId : '');
   for (const e of events) {
     if (uptoSeq !== undefined && e.seq > uptoSeq) break;
@@ -54,7 +54,7 @@ export function replay(events: GroveEvent[], uptoSeq?: number): TreeState {
   return s;
 }
 
-function born(state: TreeState, nc: NewCard, e: GroveEvent, extra: Partial<Card>): Card {
+function born(state: TreeState, nc: NewCard, e: VaneEvent, extra: Partial<Card>): Card {
   const owner = state.branches[state.tip] ? ownerOf(state, state.tip, nc.stage) : undefined;
   const card: Card = {
     id: nc.id,
@@ -95,7 +95,7 @@ function clearOtherStarts(s: TreeState, cards: Record<string, Card>, keepId: str
 }
 
 /** Pure: returns a new state. Unknown event types change nothing but still advance seq / headHash. */
-export function apply(state: TreeState, e: GroveEvent): TreeState {
+export function apply(state: TreeState, e: VaneEvent): TreeState {
   const s: TreeState = {
     ...state,
     seq: e.seq,
@@ -371,7 +371,7 @@ const KNOWN = new Set<string>([
   'tree.submitted', 'tree.reopened',
 ]);
 
-function permission(body: GroveEventBody, actor: Actor): string | null {
+function permission(body: VaneEventBody, actor: Actor): string | null {
   const type: string = body.type;
   if (type === 'help.asked') {
     // The ladder of help (CLAUDE.md §4.7). Rungs 1 and 2 are the worksheet answering the student; the
@@ -418,7 +418,7 @@ function checkNewCard(state: TreeState, nc: NewCard | undefined, kind: CardKind 
   if (state.cards[nc.id]) return 'That mark is already on the sheet.';
   if (!isStage(nc.stage)) return 'That is not one of the six stages.';
   const k = kind ?? nc.kind;
-  if (typeof k !== 'string' || !Object.prototype.hasOwnProperty.call(KIND_SET, k)) return 'Grove does not know that kind of mark.';
+  if (typeof k !== 'string' || !Object.prototype.hasOwnProperty.call(KIND_SET, k)) return 'Vane does not know that kind of mark.';
   // What the Sketch page holds depends on the project: screens on an app, uses everywhere else (CLAUDE.md §4.6).
   const project = state.project ?? 'app';
   if (k === 'screen' && project !== 'app') return `This sheet has no screens — ${useInstead(project)} instead.`;
@@ -489,7 +489,7 @@ function checkRole(state: TreeState, nc: NewCard, role: AiRole): string | null {
 /** The record is append-only, so nothing unbounded may be written into it. Generous, but finite. */
 export const LIMITS = { text: 4000, title: 200, name: 80, reason: 2000, note: 2000, parts: 60, shows: 60 } as const;
 const len = (v: unknown): number => (typeof v === 'string' ? v.length : 0);
-function tooLong(state: TreeState, body: GroveEventBody): string | null {
+function tooLong(state: TreeState, body: VaneEventBody): string | null {
   const wireTooBig = (w: { els?: unknown[] } | undefined) => (Array.isArray(w?.els) ? w.els.length : 0) > LIMITS.parts;
   const showsTooBig = (v: unknown) => Array.isArray(v) && v.length > LIMITS.shows;
   const tooMany = (kind: CardKind | undefined) =>
@@ -530,15 +530,15 @@ function tooLong(state: TreeState, body: GroveEventBody): string | null {
   }
 }
 
-export function validate(state: TreeState, body: GroveEventBody, actor: Actor): string | null {
+export function validate(state: TreeState, body: VaneEventBody, actor: Actor): string | null {
   if (!body || typeof body !== 'object' || !KNOWN.has((body as { type?: string }).type ?? '')) {
-    return 'Grove does not know that step.';
+    return 'Vane does not know that step.';
   }
   const planted = state.branchOrder.length > 0;
   if (body.type === 'tree.planted') {
     if (planted || state.seq > 0) return 'This tree is already planted.';
     if (blank(body.trunkId)) return 'The tree needs a trunk.';
-    if (body.project !== undefined && !isProjectType(body.project)) return 'Grove does not know that kind of project.';
+    if (body.project !== undefined && !isProjectType(body.project)) return 'Vane does not know that kind of project.';
     return permission(body, actor);
   }
   if (!planted) return 'This tree has not been planted yet.';
@@ -590,7 +590,7 @@ export function validate(state: TreeState, body: GroveEventBody, actor: Actor): 
     case 'card.pencilled': {
       const bad = checkNewCard(state, body.card, undefined);
       if (bad) return bad;
-      if (!ROLES.includes(body.role)) return 'Grove does not know that move.';
+      if (!ROLES.includes(body.role)) return 'Vane does not know that move.';
       if (body.card.kind === 'answer') {
         const q = body.card.parentId ? state.cards[body.card.parentId] : undefined;
         if (q && q.qSource === 'agent') return `${HELPER.The} does not help with ${BUILDER.its} questions. They are yours to answer.`;
@@ -725,6 +725,6 @@ export function validate(state: TreeState, body: GroveEventBody, actor: Actor): 
     case 'tree.reopened':
       return state.submitted ? null : 'This tree has not been handed in.';
     default:
-      return 'Grove does not know that step.';
+      return 'Vane does not know that step.';
   }
 }

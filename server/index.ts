@@ -1,5 +1,5 @@
 /**
- * Grove — app wiring. `npm start` → http://localhost:4747/lms
+ * Vane — app wiring. `npm start` → http://localhost:4747/lms
  */
 // First: the project's .env fills in what the environment does not set, before anything reads it.
 import './env';
@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './db';
-import { GroveError } from './events';
+import { VaneError } from './events';
 import { treesRouter } from './routes/trees';
 import { instructorRouter } from './routes/instructor';
 import { exportRouter } from './routes/export';
@@ -32,7 +32,7 @@ try {
   const { seedIfEmpty } = await import('./seed');
   seedIfEmpty();
 } catch (err) {
-  console.error('[grove] could not plant the demo course:', err);
+  console.error('[vane] could not plant the demo course:', err);
 }
 
 // Routers carry their own full paths (/api/…, /lti/…, /lms/…, /agent/…).
@@ -63,9 +63,9 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     .status(200)
     .type('html')
     .send(
-      '<!doctype html><meta charset="utf-8"><title>Grove</title>' +
+      '<!doctype html><meta charset="utf-8"><title>Vane</title>' +
         '<body style="font-family: Georgia, serif; max-width: 34rem; margin: 4rem auto; line-height: 1.5">' +
-        '<p>Grove is running, but the web app has not been built yet.</p>' +
+        '<p>Vane is running, but the web app has not been built yet.</p>' +
         '<p>Run <code>npm start</code> (builds, then serves here), or <code>npm run dev</code> and open ' +
         '<a href="http://localhost:5173/">localhost:5173</a>. The mock LMS is at <a href="/lms">/lms</a>.</p></body>',
     );
@@ -80,11 +80,11 @@ app.use((req: Request, res: Response) => {
   res.status(404).json({ error: `There is nothing at ${req.method} ${req.path}.` });
 });
 
-// Errors: GroveError → its status and a plain sentence; anything else → 500.
+// Errors: VaneError → its status and a plain sentence; anything else → 500.
 app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   if (res.headersSent) return next(err);
   const e = err as { status?: unknown; statusCode?: unknown; message?: unknown; type?: unknown } | null;
-  if (err instanceof GroveError) {
+  if (err instanceof VaneError) {
     res.status(err.status).json({ error: err.message });
     return;
   }
@@ -97,13 +97,13 @@ app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     res.status(status).json({ error: message });
     return;
   }
-  console.error('[grove] unexpected error:', err);
+  console.error('[vane] unexpected error:', err);
   res.status(500).json({ error: typeof e?.message === 'string' && e.message ? `Something went wrong: ${e.message}` : 'Something went wrong.' });
 });
 
-const port = Number(process.env.GROVE_PORT ?? 4747);
+const port = Number(process.env.VANE_PORT ?? 4747);
 app.listen(port, () => {
-  console.log(`Grove is up. Open http://localhost:${port}/lms and pick a person.`);
+  console.log(`Vane is up. Open http://localhost:${port}/lms and pick a person.`);
   // Which agent answers, said once and truthfully: Claude, or the built-in offline one and why (a key the API
   // refuses is found here, not silently every time a student asks).
   void checkClaude().then((line) => console.log(line));

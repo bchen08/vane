@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { briefShape, type BriefShape } from '../../../shared/brief';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { ChevronDown, ChevronUp, Cross, Lock, PanelRight } from '../ui/icons';
 
 /**
@@ -46,7 +46,7 @@ function useRoomBeside(): boolean {
   );
 }
 
-const keyFor = (treeId: string) => `grove.brief.${treeId}`;
+const keyFor = (treeId: string) => `vane.brief.${treeId}`;
 
 function remembered(treeId: string | undefined): BriefMode {
   if (!treeId) return 'folded';
@@ -70,7 +70,7 @@ function remember(treeId: string | undefined, mode: BriefMode) {
 
 /** The brief of the sheet on screen, and where the student has put it. One of these per frame; hand it to `Brief` and `BriefPane`. */
 export function useBrief(treeId: string | undefined): BriefOnDesk {
-  const text = useGrove((s) => s.assignment?.brief?.trim() ?? '');
+  const text = useVane((s) => s.assignment?.brief?.trim() ?? '');
   const room = useRoomBeside();
   const [mode, setMode] = useState<BriefMode>(() => remembered(treeId));
   const moved = useRef(false);

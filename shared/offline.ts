@@ -1,5 +1,5 @@
 /**
- * Grove — the offline pencil engine. Deterministic, pure, no I/O.
+ * Vane — the offline pencil engine. Deterministic, pure, no I/O.
  * Runs when there is no API key or Claude fails. Every function returns pencil drafts (NewCard[]),
  * and never throws.
  *

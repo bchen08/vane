@@ -14,7 +14,7 @@
  *     sorted way keeps the steps he got as far as writing;
  *   · steps and cases on the way left standing, in his own hand; one case from the sketcher for the step no
  *     case tried, inked and finished by him;
- *   · a hand-in note about help from outside Grove; afterwards the instructor's marks for two defence prompts.
+ *   · a hand-in note about help from outside Vane; afterwards the instructor's marks for two defence prompts.
  * One flag, to note: the approach on his living line began as a starting idea.
  */
 import { Script, ago, hoursAgo } from './dsl';

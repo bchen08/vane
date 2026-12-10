@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CardKind, HelpResponse, StageId } from '../../../shared/types';
 import { canStart, stuckKinds } from '../../../shared/stages';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { Pop } from '../ui/Pop';
 import { Eye, Pencil } from '../ui/icons';
 
@@ -27,12 +27,12 @@ export function Stuck(p: {
   onOpener?: (text: string) => void;
 }) {
   const { stage, kind } = p;
-  const canWrite = useGrove((s) => s.canWrite);
-  const reading = useGrove((s) => s.viewBranchId);
-  const project = useGrove((s) => s.state?.project ?? 'app');
-  const settings = useGrove((s) => s.assignment?.settings);
-  const askHelp = useGrove((s) => s.askHelp);
-  const askStart = useGrove((s) => s.askStart);
+  const canWrite = useVane((s) => s.canWrite);
+  const reading = useVane((s) => s.viewBranchId);
+  const project = useVane((s) => s.state?.project ?? 'app');
+  const settings = useVane((s) => s.assignment?.settings);
+  const askHelp = useVane((s) => s.askHelp);
+  const askStart = useVane((s) => s.askStart);
 
   /** null = not asked for yet on this visit */
   const [openers, setOpeners] = useState<string[] | null>(null);

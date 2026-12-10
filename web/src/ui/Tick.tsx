@@ -2,7 +2,7 @@ import { HELPER } from '../../../shared/names';
 import { useEffect, useRef, useState } from 'react';
 import type { Card, TreeState } from '../../../shared/types';
 import { moveLabel } from '../../../shared/ledger';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { TickMark } from './icons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -26,15 +26,15 @@ export function shortWhen(iso?: string): string {
  */
 export function Tick(p: { card: Card; holdMs?: number; state?: TreeState }) {
   const { card } = p;
-  const heldFromLog = useGrove((s) => {
+  const heldFromLog = useVane((s) => {
     if (p.holdMs !== undefined || card.inkedSeq === undefined) return undefined;
     const e = s.events.find((x) => x.seq === card.inkedSeq);
     return e && e.body.type === 'card.inked' && e.body.cardId === card.id ? e.body.holdMs : undefined;
   });
   // who is reading: the student sees "your", anyone else sees "the student's" (§4.3)
-  const reader = useGrove((s) => s.me?.user.role);
+  const reader = useVane((s) => s.me?.user.role);
   // what a feature is called on this sheet ("steps" on a coding problem): the tree being read, else the store's
-  const storeProject = useGrove((s) => s.state?.project);
+  const storeProject = useVane((s) => s.state?.project);
   const project = p.state?.project ?? storeProject;
   // the ledger is laid over the page: it is placed under the tick whenever the pointer or the keyboard reaches it
   const wrap = useRef<HTMLSpanElement>(null);

@@ -1,12 +1,12 @@
 /**
- * Grove — help on an empty line (CLAUDE.md §4.7), pinned as black-box properties of shared/stuck.ts.
+ * Vane — help on an empty line (CLAUDE.md §4.7), pinned as black-box properties of shared/stuck.ts.
  * Rung 1 hands over the first words of a sentence and never an idea; rung 2 shows a different project; the
  * offline rung 3 gives one idea, grown from a mark already on the page — and on another way, a different
  * way. Nothing is gated. Trees are built through validate() + apply(), as everywhere else.
  */
 import { describe, expect, it, vi } from 'vitest';
 import type {
-  Actor, Card, CardKind, GivenKind, GroveEvent, GroveEventBody, HelpExample, NewCard, ProjectType, StageId, TreeState, Wire,
+  Actor, Card, CardKind, GivenKind, VaneEvent, VaneEventBody, HelpExample, NewCard, ProjectType, StageId, TreeState, Wire,
 } from './types';
 import { PROJECT_TYPES, STAGE_IDS } from './types';
 import { apply, emptyTree, validate } from './reducer';
@@ -28,13 +28,13 @@ vi.mock('./stages', async (importOriginal) => {
 // ───────────────────────── a scripted sheet ─────────────────────────
 
 class Sim {
-  events: GroveEvent[] = [];
+  events: VaneEvent[] = [];
   state: TreeState = emptyTree('s1');
-  do(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  do(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const why = validate(this.state, body, actor);
     if (why !== null) throw new Error(`rejected ${actor} ${body.type}: ${why}`);
     const seq = this.events.length + 1;
-    const e: GroveEvent = {
+    const e: VaneEvent = {
       treeId: 's1', seq, at: new Date(Date.UTC(2026, 11, 3, 9, 0, seq)).toISOString(), actor, body,
       prev: seq === 1 ? '' : 'h' + (seq - 1), hash: 'h' + seq,
     };
@@ -1375,7 +1375,7 @@ describe('stuck — never throws', () => {
     ['a coding problem set as a fixed brief', problemBrief().state, 'trunk'],
     ['a coding problem with nothing on it', planted('problem').state, 'trunk'],
     ['a mark with no text', broken as TreeState, sim.tip],
-    ['a project Grove does not know', { ...sim.state, project: 'nope' as ProjectType }, sim.tip],
+    ['a project Vane does not know', { ...sim.state, project: 'nope' as ProjectType }, sim.tip],
     ['a tree with no cards at all', { ...sim.state, cards: undefined as unknown as TreeState['cards'] }, sim.tip],
     ['nothing', null as unknown as TreeState, 'x'],
   ];

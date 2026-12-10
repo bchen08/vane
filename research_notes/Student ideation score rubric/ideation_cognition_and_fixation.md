@@ -1,6 +1,6 @@
 # Ideation: cognition, fixation, alternatives and measurement — evidence base for an ideation-environment rubric
 
-Scope note: this file collects evidence about what an environment must do to support ideation. It does not evaluate Grove. Effect sizes are given wherever the primary source was read; where a figure comes from a secondary source or from prior knowledge that was not re-fetched in this pass, it is labelled. Correction to the brief: the meta-analysis of examples and fixation is **Sio, Kotovsky & Cagan (2015)**. Vasconcelos & Crilly (2016) is a review of *research methods* in fixation studies, not a quantitative meta-analysis.
+Scope note: this file collects evidence about what an environment must do to support ideation. It does not evaluate Vane. Effect sizes are given wherever the primary source was read; where a figure comes from a secondary source or from prior knowledge that was not re-fetched in this pass, it is labelled. Correction to the brief: the meta-analysis of examples and fixation is **Sio, Kotovsky & Cagan (2015)**. Vasconcelos & Crilly (2016) is a review of *research methods* in fixation studies, not a quantitative meta-analysis.
 
 ---
 

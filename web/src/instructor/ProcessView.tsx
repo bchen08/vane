@@ -15,7 +15,7 @@
 import { HELPER } from '../../../shared/names';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
-  CheckResult, DefenceMark, DefenceOutcome, DefenceRequest, Flag, Grade, GradeRequest, GroveEvent, ProjectType,
+  CheckResult, DefenceMark, DefenceOutcome, DefenceRequest, Flag, Grade, GradeRequest, VaneEvent, ProjectType,
   ReadingAsk, ReadingWords, StageId, TreeResponse, TreeState, VerifyResponse,
 } from '../../../shared/types';
 import { STAGE_IDS } from '../../../shared/types';
@@ -28,7 +28,7 @@ import {
 import { reading } from '../../../shared/reading';
 import { featureWords, projectDef } from '../../../shared/stages';
 import { api } from '../lib/api';
-import { saved, useGrove } from '../lib/store';
+import { saved, useVane } from '../lib/store';
 import { SheetView } from '../sheet/SheetView';
 import { StudentBar } from '../sheet/StudentBar';
 import { TreeDrawing } from '../tree/TreeDrawing';
@@ -51,7 +51,7 @@ const q = (s: string, n = 70) => {
 };
 
 /** One event as a plain sentence fragment. `before` is the tree just before the event applied. Never throws. */
-export function describe(e: GroveEvent, before: TreeState): string {
+export function describe(e: VaneEvent, before: TreeState): string {
   try {
     return describeBody(e, before);
   } catch {
@@ -59,7 +59,7 @@ export function describe(e: GroveEvent, before: TreeState): string {
   }
 }
 
-function describeBody(e: GroveEvent, before: TreeState): string {
+function describeBody(e: VaneEvent, before: TreeState): string {
   const b = e.body;
   const project: ProjectType | undefined = before?.project;
   const cards = before?.cards ?? {};
@@ -151,7 +151,7 @@ function describeBody(e: GroveEvent, before: TreeState): string {
 }
 
 /** The page an event happened on, so the replay can turn to it. `at` is the tree just after the event. */
-function stageOfMoment(e: GroveEvent | null, at: TreeState): StageId {
+function stageOfMoment(e: VaneEvent | null, at: TreeState): StageId {
   const b = e?.body;
   if (b) {
     switch (b.type) {
@@ -194,8 +194,8 @@ function aboutWords(w: ReadingWords): string {
 export function ProcessView(p: { treeId: string; mode: 'instructor' | 'student' }) {
   const { treeId, mode } = p;
   const grading = mode === 'instructor';
-  const me = useGrove((s) => s.me);
-  const loadMe = useGrove((s) => s.loadMe);
+  const me = useVane((s) => s.me);
+  const loadMe = useVane((s) => s.loadMe);
   const [data, setData] = useState<TreeResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [seq, setSeq] = useState(0);
@@ -406,7 +406,7 @@ export function ProcessView(p: { treeId: string; mode: 'instructor' | 'student' 
       const latest = marks.find((m) => m.prompt === prompt);
       const note = (noteDrafts[prompt] ?? latest?.note ?? '').trim();
       const body: DefenceRequest = { prompt, outcome, ...(note ? { note } : {}) };
-      const r = await api<{ events: GroveEvent[] }>(`/api/trees/${treeId}/defence`, { method: 'POST', body });
+      const r = await api<{ events: VaneEvent[] }>(`/api/trees/${treeId}/defence`, { method: 'POST', body });
       const more = r.events ?? [];
       const wasAtEnd = seq >= lastSeq;
       setData((d) => {
@@ -589,7 +589,7 @@ export function ProcessView(p: { treeId: string; mode: 'instructor' | 'student' 
       </section>
 
       <section className="pv-r" aria-label="Not recorded">
-        {rowLabel('Not recorded', `Grove records only its own agent. This is the line ${grading ? 'the student' : 'you'} wrote at hand-in about help from outside it. Never scored, never a flag.`)}
+        {rowLabel('Not recorded', `Vane records only its own agent. This is the line ${grading ? 'the student' : 'you'} wrote at hand-in about help from outside it. Never scored, never a flag.`)}
         {read.outside ? <p className="pv-said">“{read.outside}”</p> : NONE}
       </section>
     </div>

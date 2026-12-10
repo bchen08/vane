@@ -1,10 +1,10 @@
 /**
- * Grove — the invariants of CLAUDE.md §1, asserted as black-box properties over ONE realistic history.
+ * Vane — the invariants of CLAUDE.md §1, asserted as black-box properties over ONE realistic history.
  * Nothing here reaches into private helpers: events go in through validate() + apply(), and the
  * assertions read only what the public functions (replay, compileSpec, exportFiles, decisions…) give back.
  */
 import { describe, expect, it } from 'vitest';
-import type { Actor, ExportTarget, FileMap, GivenMark, GroveEvent, GroveEventBody, NewCard, StageId, TreeState, Wire } from './types';
+import type { Actor, ExportTarget, FileMap, GivenMark, VaneEvent, VaneEventBody, NewCard, StageId, TreeState, Wire } from './types';
 import { STUDENT_EVENT_TYPES } from './types';
 import { GIVEN_LOCKED, SAY_IT_ON_THE_LINE, apply, emptyTree, replay, validate } from './reducer';
 import { cardsInView, givenCards, hasOwn, isCut, leaves, livingLeaves } from './view';
@@ -34,7 +34,7 @@ const TREE = 'inv1';
 const T0 = Date.parse('2026-12-01T09:00:00.000Z');
 
 /** Envelope with fake hashes (hash = 'h' + seq), the way shared/core.test.ts does it. */
-function envelope(seq: number, body: GroveEventBody, actor: Actor): GroveEvent {
+function envelope(seq: number, body: VaneEventBody, actor: Actor): VaneEvent {
   return {
     treeId: TREE, seq, at: new Date(T0 + seq * 45_000).toISOString(), actor, body,
     prev: seq === 1 ? '' : 'h' + (seq - 1), hash: 'h' + seq,
@@ -43,9 +43,9 @@ function envelope(seq: number, body: GroveEventBody, actor: Actor): GroveEvent {
 
 /** A scripted history. Every step is validated for its actor first; a rejected step fails the setup loudly. */
 class History {
-  events: GroveEvent[] = [];
+  events: VaneEvent[] = [];
   state: TreeState = emptyTree(TREE);
-  do(body: GroveEventBody, actor: Actor = 'student'): number {
+  do(body: VaneEventBody, actor: Actor = 'student'): number {
     const why = validate(this.state, body, actor);
     if (why !== null) throw new Error(`invariants setup: ${actor} ${body.type} was rejected: ${why}`);
     const e = envelope(this.events.length + 1, body, actor);
@@ -68,22 +68,22 @@ class History {
 }
 
 /** One more step on a scratch copy. Never touches the shared history. Does NOT validate. */
-function step(state: TreeState, body: GroveEventBody, actor: Actor = 'student'): TreeState {
+function step(state: TreeState, body: VaneEventBody, actor: Actor = 'student'): TreeState {
   return apply(state, envelope(state.seq + 1, body, actor));
 }
 /** validate() then apply() on a scratch copy; throws if the step was meant to be legal and is not. */
-function legal(state: TreeState, body: GroveEventBody, actor: Actor = 'student'): TreeState {
+function legal(state: TreeState, body: VaneEventBody, actor: Actor = 'student'): TreeState {
   const why = validate(state, body, actor);
   if (why !== null) throw new Error(`expected ${actor} ${body.type} to be accepted, got: ${why}`);
   return step(state, body, actor);
 }
-function rejected(state: TreeState, body: GroveEventBody, actor: Actor = 'student'): void {
+function rejected(state: TreeState, body: VaneEventBody, actor: Actor = 'student'): void {
   const why = validate(state, body, actor);
   expect(why, `${actor} ${body.type} ${JSON.stringify(body)} should be rejected`).not.toBeNull();
   expect(typeof why).toBe('string');
   expect((why as string).trim().length).toBeGreaterThan(0);
 }
-function accepted(state: TreeState, body: GroveEventBody, actor: Actor = 'student'): void {
+function accepted(state: TreeState, body: VaneEventBody, actor: Actor = 'student'): void {
   expect(validate(state, body, actor), `${actor} ${body.type} should be accepted`).toBeNull();
 }
 
@@ -180,11 +180,11 @@ const events = h.events;
 const state = h.state;
 
 const TARGETS: ExportTarget[] = ['speckit', 'kiro', 'figma', 'markdown'];
-const DECISION_RECORD = new Set(['DECISIONS.md', 'grove-provenance.json']);
+const DECISION_RECORD = new Set(['DECISIONS.md', 'vane-provenance.json']);
 const MAIN_SPEC: Record<string, RegExp> = {
   speckit: /^specs\/[^/]+\/spec\.md$/,
   kiro: /^\.kiro\/specs\/[^/]+\/requirements\.md$/,
-  figma: /^grove-figma\/SPEC\.md$/,
+  figma: /^vane-figma\/SPEC\.md$/,
   markdown: /^SPEC\.md$/,
 };
 const bundles: Record<string, FileMap> = Object.fromEntries(TARGETS.map((t) => [t, exportFiles(t, state, events)]));
@@ -252,8 +252,8 @@ describe('invariants', () => {
         expect(files['DECISIONS.md']).toBeDefined();
         expect(files['DECISIONS.md']).toContain(PRUNE_REASON);
         expect(files['DECISIONS.md']).toContain('Laminated sheet on the door');
-        expect(files['grove-provenance.json']).toBeDefined();
-        expect(() => JSON.parse(files['grove-provenance.json'])).not.toThrow();
+        expect(files['vane-provenance.json']).toBeDefined();
+        expect(() => JSON.parse(files['vane-provenance.json'])).not.toThrow();
       });
 
       it(`${target}: struck ink and the AI's superseded wording stay out of every file`, () => {
@@ -310,7 +310,7 @@ describe('invariants', () => {
       expect(tickedLines.find((l) => l.includes(AS_WRITTEN))).toContain('‹tick›');
       expect(tickedLines.find((l) => l.includes(REWORDED))).toContain('‹tick, reworded›');
       expect(tickedLines.find((l) => l.includes(OWN))).not.toContain('‹tick');
-      const prov = JSON.parse(bundles.markdown['grove-provenance.json']) as { lines: { cardId: string; whose: string }[] };
+      const prov = JSON.parse(bundles.markdown['vane-provenance.json']) as { lines: { cardId: string; whose: string }[] };
       expect(prov.lines.find((l) => l.cardId === 'fa')?.whose).toBe('ai');
       expect(prov.lines.find((l) => l.cardId === 'fr')?.whose).toBe('reworded');
       expect(prov.lines.find((l) => l.cardId === 'f1')?.whose).toBe('student');
@@ -318,12 +318,12 @@ describe('invariants', () => {
 
     it('cannot be cleared by anything a student can send afterwards', () => {
       const forged = { tick: false, origin: 'student', reworded: false, originalText: undefined, aiRole: undefined } as object;
-      const tries: GroveEventBody[] = [
-        { type: 'card.edited', cardId: 'fa', text: 'Reworded to try to lose the tick', ...forged } as GroveEventBody,
-        { type: 'card.edited', cardId: 'fa', pasted: true, ...forged } as GroveEventBody,
-        { type: 'card.moved', cardId: 'fa', order: 1, ...forged } as GroveEventBody,
-        { type: 'card.inked', cardId: 'fa', ...forged } as GroveEventBody,
-        { type: 'card.erased', cardId: 'fa', ...forged } as GroveEventBody,
+      const tries: VaneEventBody[] = [
+        { type: 'card.edited', cardId: 'fa', text: 'Reworded to try to lose the tick', ...forged } as VaneEventBody,
+        { type: 'card.edited', cardId: 'fa', pasted: true, ...forged } as VaneEventBody,
+        { type: 'card.moved', cardId: 'fa', order: 1, ...forged } as VaneEventBody,
+        { type: 'card.inked', cardId: 'fa', ...forged } as VaneEventBody,
+        { type: 'card.erased', cardId: 'fa', ...forged } as VaneEventBody,
         { type: 'branch.forked', leafId: 'main', atStage: 4, newBranchId: 'again', name: 'Another way', splitBranchId: 'again0', splitName: 'As it was' },
       ];
       let s = state;
@@ -348,7 +348,7 @@ describe('invariants', () => {
       expect(livingLeaves(twoLiving).map((b) => b.id).sort()).toEqual(['alt', 'main']);
       rejected(twoLiving, { type: 'branch.pruned', branchId: 'alt', reason: '' });
       rejected(twoLiving, { type: 'branch.pruned', branchId: 'alt', reason: '   \n\t ' });
-      rejected(twoLiving, { type: 'branch.pruned', branchId: 'alt' } as unknown as GroveEventBody);
+      rejected(twoLiving, { type: 'branch.pruned', branchId: 'alt' } as unknown as VaneEventBody);
       accepted(twoLiving, { type: 'branch.pruned', branchId: 'alt', reason: PRUNE_REASON });
       accepted(twoLiving, { type: 'branch.pruned', branchId: 'main', reason: 'The sheet is simpler to keep going' });
     });
@@ -377,7 +377,7 @@ describe('invariants', () => {
     it('marks on a cut branch are read-only until it is regrafted', () => {
       expect(state.cards.qx).toMatchObject({ branchId: 'alt', state: 'pencil' });
       expect(state.cards.apx).toMatchObject({ branchId: 'alt', state: 'ink' });
-      const onCut: GroveEventBody[] = [
+      const onCut: VaneEventBody[] = [
         { type: 'card.inked', cardId: 'qx', holdMs: 600 },
         { type: 'card.erased', cardId: 'qx' },
         { type: 'card.erased', cardId: 'apx' },
@@ -403,7 +403,7 @@ describe('invariants', () => {
     });
 
     it('after hand-in the tree is read-only until the instructor reopens it', () => {
-      const studentBodies: GroveEventBody[] = [
+      const studentBodies: VaneEventBody[] = [
         { type: 'tree.titled', title: 'A new title' },
         { type: 'stage.entered', stage: 2 },
         { type: 'tip.moved', branchId: 'main' },
@@ -416,7 +416,7 @@ describe('invariants', () => {
         { type: 'branch.renamed', branchId: 'main', name: 'Renamed after hand-in' },
         { type: 'branch.regrafted', branchId: 'alt', reason: 'Changed my mind after hand-in' },
       ];
-      const pruneBody: GroveEventBody = { type: 'branch.pruned', branchId: 'alt', reason: 'Cutting it again after hand-in' };
+      const pruneBody: VaneEventBody = { type: 'branch.pruned', branchId: 'alt', reason: 'Cutting it again after hand-in' };
       // the list covers every event type a student may POST
       expect(new Set([...studentBodies, pruneBody].map((b) => b.type))).toEqual(new Set(STUDENT_EVENT_TYPES));
 
@@ -464,7 +464,7 @@ describe('invariants', () => {
       it(`card.written (${k.kind}) with forged origin/tick/state/aiRole is refused or the forgery is ignored`, () => {
         const id = `forged_${k.kind}`;
         const card = { id, stage: k.stage, kind: k.kind, text: `FORGED ${k.kind}`, parentId: k.parentId, ...forgedFields } as unknown as NewCard;
-        const body = { type: 'card.written', card, role: 'scribe', requestId: 'r1', ...forgedFields } as unknown as GroveEventBody;
+        const body = { type: 'card.written', card, role: 'scribe', requestId: 'r1', ...forgedFields } as unknown as VaneEventBody;
         const why = validate(state, body, 'student');
         if (why !== null) { expect(typeof why).toBe('string'); return; }
         const s = step(state, body, 'student');
@@ -566,7 +566,7 @@ describe('invariants', () => {
   // ── §3.2 speaking is writing ──
   describe('5b · what a student says is the student\'s own writing, and counts exactly as what they type', () => {
     /** The same history twice over: every mark the student wrote typed, and every one of them said aloud. */
-    const retold = (spoken: boolean): GroveEvent[] => events.map((e) => {
+    const retold = (spoken: boolean): VaneEvent[] => events.map((e) => {
       if (e.body.type !== 'card.written') return e;
       const { spoken: _was, ...card } = e.body.card;
       return { ...e, body: { ...e.body, card: spoken ? { ...card, spoken: true } : card } };
@@ -630,7 +630,7 @@ describe('invariants', () => {
       const given = step(replay(events.slice(0, 1)), { type: 'card.given', card: { id: 'gv1', stage: 4, kind: 'feature', text: 'Given', spoken: true } }, 'instructor');
       expect(given.cards.gv1.spoken).toBeUndefined();
       // rewording a spoken mark keeps the fact; inking the agent's pencil never adds it
-      const reworded = legal(saidState, { type: 'card.edited', cardId: 'o1', text: 'Two groups, one bench', spoken: false } as GroveEventBody);
+      const reworded = legal(saidState, { type: 'card.edited', cardId: 'o1', text: 'Two groups, one bench', spoken: false } as VaneEventBody);
       expect(reworded.cards.o1).toMatchObject({ spoken: true, origin: 'student', tick: false, reworded: false });
       expect(saidState.cards.fa.spoken).toBeUndefined();
       expect(saidState.cards.fa).toMatchObject({ origin: 'ai', tick: true });
@@ -643,7 +643,7 @@ describe('invariants', () => {
         [6, 'data', undefined], [6, 'rule', undefined], [6, 'note', undefined],
       ];
       for (const [stage, kind, parentId] of lines) {
-        const body: GroveEventBody = { type: 'card.pencilled', card: { id: `dict_${kind}`, stage, kind, text: 'What I said, written down', parentId }, role: 'scribe' };
+        const body: VaneEventBody = { type: 'card.pencilled', card: { id: `dict_${kind}`, stage, kind, text: 'What I said, written down', parentId }, role: 'scribe' };
         expect(validate(state, body, 'ai'), kind).toBe(SAY_IT_ON_THE_LINE);
         expect(validate(state, body, 'system'), kind).toBe(SAY_IT_ON_THE_LINE);
         // the honest version: the student says it on the line, and it is theirs
@@ -951,7 +951,7 @@ describe('invariants — a brief printed on the sheet, on a project that is not 
         expect(md.split('\n').filter((l) => /^### D-\d+: GIVEN_/.test(l))).toEqual([]);
         expect(md).toContain(G_PRUNE);
         expect(md).toContain('Project type: a command-line tool.');
-        const prov = JSON.parse(gBundles[target]['grove-provenance.json']) as { project: string; lines: { cardId: string; kind: string; whose: string }[] };
+        const prov = JSON.parse(gBundles[target]['vane-provenance.json']) as { project: string; lines: { cardId: string; kind: string; whose: string }[] };
         expect(prov.project).toBe('cli');
         for (const m of BRIEF) expect(prov.lines.find((l) => l.cardId === m.id), m.id).toMatchObject({ kind: m.kind, text: m.text, whose: 'given' });
         expect(prov.lines.filter((l) => l.whose === 'given').map((l) => l.cardId).sort()).toEqual([...GIVEN_IDS].sort());
@@ -969,7 +969,7 @@ describe('invariants — a brief printed on the sheet, on a project that is not 
 
   // ── §4.5 a given mark is locked ──
   describe('8 · nothing a student can send changes a given mark', () => {
-    const touches = (id: string): GroveEventBody[] => [
+    const touches = (id: string): VaneEventBody[] => [
       { type: 'card.erased', cardId: id },
       { type: 'card.edited', cardId: id, text: 'REWRITTEN_GIVEN' },
       { type: 'card.edited', cardId: id, shows: ['gf1'] },
@@ -996,8 +996,8 @@ describe('invariants — a brief printed on the sheet, on a project that is not 
     it('and if one of those events were applied anyway, the mark would still be as it was given', () => {
       const before = briefOf(gState);
       for (const id of GIVEN_IDS) {
-        const forced: [GroveEventBody, Actor][] = [
-          ...touches(id).map((b): [GroveEventBody, Actor] => [b, 'student']),
+        const forced: [VaneEventBody, Actor][] = [
+          ...touches(id).map((b): [VaneEventBody, Actor] => [b, 'student']),
           [{ type: 'card.inked', cardId: id, holdMs: 700 }, 'student'],
           [{ type: 'card.written', card: { id, stage: 4, kind: 'feature', text: 'WRITTEN_OVER_GIVEN' } }, 'student'],
           [{ type: 'card.pencilled', card: { id, stage: 4, kind: 'feature', text: 'PENCILLED_OVER_GIVEN' }, role: 'starter' }, 'ai'],
@@ -1013,7 +1013,7 @@ describe('invariants — a brief printed on the sheet, on a project that is not 
     });
 
     it('every kind of step a student can take leaves the brief exactly as it was, and on every line', () => {
-      const steps: GroveEventBody[] = [
+      const steps: VaneEventBody[] = [
         { type: 'tree.titled', title: 'A new title for the sheet' },
         { type: 'stage.entered', stage: 4 },
         { type: 'card.written', card: { id: 'n1', stage: 4, kind: 'done', text: 'Another done-when of my own', parentId: 'gf2' } },
@@ -1047,7 +1047,7 @@ describe('invariants — a brief printed on the sheet, on a project that is not 
     });
 
     it('only the instructor\'s side can give a mark, and only the kinds a brief can hold', () => {
-      const give = (kind: NewCard['kind'], stage: StageId, extra: Partial<NewCard> = {}): GroveEventBody =>
+      const give = (kind: NewCard['kind'], stage: StageId, extra: Partial<NewCard> = {}): VaneEventBody =>
         ({ type: 'card.given', card: { id: 'gnew', stage, kind, text: 'One more mark with the assignment', ...extra } });
       expect(STUDENT_EVENT_TYPES).not.toContain('card.given');
       for (const actor of ['student', 'ai', 'agent'] as Actor[]) rejected(gState, give('feature', 4), actor);

@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// GROVE_PORT = where the API is · VITE_PORT = where Vite listens · VITE_CACHE_DIR = its cache
+// VANE_PORT = where the API is · VITE_PORT = where Vite listens · VITE_CACHE_DIR = its cache
 // (set all three to run a second copy beside the usual one).
-const target = `http://localhost:${process.env.GROVE_PORT ?? 4747}`;
+const target = `http://localhost:${process.env.VANE_PORT ?? 4747}`;
 export default defineConfig({
   root: 'web',
   plugins: [react()],

@@ -1,5 +1,5 @@
 import { runChecks } from '../../../shared/checks';
-import { leafOnScreen, useGrove } from '../lib/store';
+import { leafOnScreen, useVane } from '../lib/store';
 import { CheckCircle, Circle, Lock } from '../ui/icons';
 
 const GIVEN = 'Given with the assignment';
@@ -11,10 +11,10 @@ const GIVEN = 'Given with the assignment';
  * The same list the instructor grades from.
  */
 export function CheckStrip(p: { leafId?: string }) {
-  const state = useGrove((s) => s.state);
-  const stage = useGrove((s) => s.stage);
-  const viewBranchId = useGrove((s) => s.viewBranchId);
-  const settings = useGrove((s) => s.assignment?.settings);
+  const state = useVane((s) => s.state);
+  const stage = useVane((s) => s.stage);
+  const viewBranchId = useVane((s) => s.viewBranchId);
+  const settings = useVane((s) => s.assignment?.settings);
   if (!state) return null;
   const leafId = p.leafId ?? leafOnScreen({ state, viewBranchId })?.leafId ?? state.tip;
   let checks: ReturnType<typeof runChecks> = [];

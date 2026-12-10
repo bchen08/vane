@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { useGrove } from './store';
+import { useVane } from './store';
 
 /**
  * Speaking is writing (CLAUDE.md §3.2 item 25): a microphone for a line. What is heard is handed to the line
  * as text, and from there it is the student's own writing — no model, no pencil, nothing of the agent's.
  *
  * The words come from the browser's own speech recognition (the Web Speech API). Where a browser has none,
- * `supported` is false and no mic is offered. Grove receives the text and nothing else: no audio is kept or sent
- * by Grove (what the browser itself does with the audio is the browser's — CLAUDE.md §10).
+ * `supported` is false and no mic is offered. Vane receives the text and nothing else: no audio is kept or sent
+ * by Vane (what the browser itself does with the audio is the browser's — CLAUDE.md §10).
  *
  * A browser ends a session of listening on its own — Chrome after a few seconds in which nobody spoke, and
  * again every minute or so. That is not the student letting go of the mic, so `createListener` starts the next
@@ -291,11 +291,11 @@ export function useDictation(onHeard: (text: string, done: boolean) => void): {
       lang: () => navigator.language,
       onHeard: (text, done) => {
         // it works after all: a line about the microphone has nothing left to say
-        if (isMicSentence(useGrove.getState().error)) useGrove.setState({ error: null });
+        if (isMicSentence(useVane.getState().error)) useVane.setState({ error: null });
         heard.current(text, done);
       },
       onListening: setListening,
-      onProblem: (problem) => useGrove.setState({ error: MIC_SENTENCES[problem] }),
+      onProblem: (problem) => useVane.setState({ error: MIC_SENTENCES[problem] }),
     });
   }
   const { toggle, stop, drop, cut } = mic.current;

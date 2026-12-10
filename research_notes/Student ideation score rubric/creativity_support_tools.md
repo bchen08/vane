@@ -1,6 +1,6 @@
 # Creativity Support Tools (CST): design principles and validated instruments for an ideation score
 
-Scope note: these notes gather evidence on what CST research says matters, and how it is measured, so that an "ideation score" rubric can borrow validated dimensions. They do not evaluate Grove. Where a claim was read in the primary full text it is marked [full text]; where only an abstract, landing page or secondary summary was available it is marked [abstract/secondary].
+Scope note: these notes gather evidence on what CST research says matters, and how it is measured, so that an "ideation score" rubric can borrow validated dimensions. They do not evaluate Vane. Where a claim was read in the primary full text it is marked [full text]; where only an abstract, landing page or secondary summary was available it is marked [abstract/secondary].
 
 ## 1. Validated instruments: the Creativity Support Index (CSI), its critiques and revisions, and other instruments
 
@@ -80,7 +80,7 @@ The CSI (Cherry & Latulipe 2014) is the only widely used, psychometrically devel
 ### Inferences
 - The CSI's *mechanism* fits a rubric well: fixed dimensions, weights set by what matters for the task, and a score out of 100 with a grade-style reading. Its *items* do not fit: they are user self-reports about a tool, not observable properties of a student's process. The paired-comparison weighting is the most borrowable idea. Weight each dimension by its importance to *this* task (ideation for a software spec), and publish the weights.
 - Because Exploration is the CSI scale with the weakest internal consistency (in 2 of 3 field studies) and the poorest discriminant validity (r ≈ 0.86–0.92 with Enjoyment and Expressiveness in the Melete study), an "exploration" criterion should be anchored on behavioural evidence rather than on a "felt it was easy" survey.
-- No validated instrument measures ownership or agency over AI contributions (Cox et al. 2025). Grove's process-level provenance (ink versus pencil) has no validated psychometric anchor; it would have to be justified on other evidence, such as the over-reliance literature.
+- No validated instrument measures ownership or agency over AI contributions (Cox et al. 2025). Vane's process-level provenance (ink versus pencil) has no validated psychometric anchor; it would have to be justified on other evidence, such as the over-reliance literature.
 
 ### Gaps
 - "Hwang 1994" (named in the brief): I could not identify a CST instrument by that author and year; the lead may be a mis-citation. Not verified.

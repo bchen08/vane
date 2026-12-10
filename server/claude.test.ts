@@ -1,11 +1,11 @@
 /**
  * The Claude module against a stand-in API over HTTP (CLAUDE.md §9). Nothing here reaches Anthropic: the SDK is
- * pointed at a local server that answers the three calls Grove makes — "do you know this model?" (the check at
+ * pointed at a local server that answers the three calls Vane makes — "do you know this model?" (the check at
  * start-up), a message asked for as JSON (the skeptic, the sketcher) and a message streamed as text (the starter).
  *
  * Pinned: a key the API refuses is no key — found at start-up, said plainly, and no ask is wasted on it;
  * a working key in `.env` takes over from a refused one in the environment; a key refused mid-run is noticed;
- * an API that cannot be reached leaves Claude on; and what Grove sends is what the API documents.
+ * an API that cannot be reached leaves Claude on; and what Vane sends is what the API documents.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createServer } from 'node:http';
@@ -85,7 +85,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await new Promise((resolve) => { server.close(resolve); }); });
 
-const ENV = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'GROVE_AI', 'GROVE_MODEL', 'GROVE_START_MODEL'] as const;
+const ENV = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'VANE_AI', 'VANE_MODEL', 'VANE_START_MODEL'] as const;
 const before = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 afterEach(() => {
   for (const k of ENV) { if (before[k] === undefined) delete process.env[k]; else process.env[k] = before[k]; }
@@ -118,10 +118,10 @@ describe('which agent answers', () => {
     expect(api.seen).toEqual([]);
   });
 
-  it('GROVE_AI=offline: the offline agent even with a key, and nothing is asked', async () => {
-    const c = await start({ ANTHROPIC_API_KEY: 'good-key', GROVE_AI: 'offline' });
+  it('VANE_AI=offline: the offline agent even with a key, and nothing is asked', async () => {
+    const c = await start({ ANTHROPIC_API_KEY: 'good-key', VANE_AI: 'offline' });
     expect(c.claudeStatus()).toEqual({ engine: 'offline', why: 'off' });
-    expect(await c.checkClaude()).toMatch(/GROVE_AI=offline/);
+    expect(await c.checkClaude()).toMatch(/VANE_AI=offline/);
     expect(api.seen).toEqual([]);
   });
 
@@ -173,9 +173,9 @@ describe('which agent answers', () => {
   });
 
   it('a model the API does not know is named, and Claude stays on for the other', async () => {
-    const c = await start({ ANTHROPIC_API_KEY: 'good-key', GROVE_MODEL: 'claude-typo' });
+    const c = await start({ ANTHROPIC_API_KEY: 'good-key', VANE_MODEL: 'claude-typo' });
     const line = await c.checkClaude();
-    expect(line).toMatch(/does not know the model “claude-typo” \(check GROVE_MODEL\)/);
+    expect(line).toMatch(/does not know the model “claude-typo” \(check VANE_MODEL\)/);
     expect(c.claudeAvailable()).toBe(true);
   });
 

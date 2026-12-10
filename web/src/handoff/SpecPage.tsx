@@ -9,7 +9,7 @@
 import { createElement, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { compileSpec } from '../../../shared/spec';
 import { moveLabel } from '../../../shared/ledger';
 import { HELPER } from '../../../shared/names';
@@ -102,11 +102,11 @@ function allLines(spec: Spec): SpecLine[] {
 
 export function SpecPage() {
   const { treeId } = useParams<{ treeId: string }>();
-  const state = useGrove((s) => s.state) as TreeState | null;
-  const storeError = useGrove((s) => s.error);
-  const loadTree = useGrove((s) => s.loadTree);
-  const role = useGrove((s) => s.me?.user.role);
-  const loadMe = useGrove((s) => s.loadMe);
+  const state = useVane((s) => s.state) as TreeState | null;
+  const storeError = useVane((s) => s.error);
+  const loadTree = useVane((s) => s.loadTree);
+  const role = useVane((s) => s.me?.user.role);
+  const loadMe = useVane((s) => s.loadMe);
   const [prov, setProv] = useState(false);
   const [loadErr, setLoadErr] = useState<string | null>(null);
 
@@ -122,7 +122,7 @@ export function SpecPage() {
   }, [treeId, ready, loadTree]);
   // who is reading decides how a tick speaks ("your words" to the student, "the student's words" to anyone else)
   useEffect(() => {
-    if (!useGrove.getState().me) loadMe().catch(() => undefined);
+    if (!useVane.getState().me) loadMe().catch(() => undefined);
   }, [loadMe]);
 
   const spec = useMemo(() => (ready && state ? compileSpec(state) : null), [ready, state]);

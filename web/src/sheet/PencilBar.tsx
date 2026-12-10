@@ -2,7 +2,7 @@ import { HELPER } from '../../../shared/names';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { AiStagePolicy, ProjectType } from '../../../shared/types';
 import { projectDef } from '../../../shared/stages';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { Help, Lock, Pencil } from '../ui/icons';
 
 type Role = 'skeptic' | 'sketcher';
@@ -23,14 +23,14 @@ function movesFor(project: ProjectType): { role: Role; word: string; title: stri
  * the keyboard, and works whether or not the agent is turned on.
  */
 export function PencilBar() {
-  const assignment = useGrove((s) => s.assignment);
-  const me = useGrove((s) => s.me);
-  const project = useGrove((s) => s.state?.project ?? 'app');
-  const stage = useGrove((s) => s.stage);
-  const canWrite = useGrove((s) => s.canWrite);
-  const reading = useGrove((s) => s.viewBranchId);
-  const busy = useGrove((s) => s.busy.ai);
-  const askAi = useGrove((s) => s.askAi);
+  const assignment = useVane((s) => s.assignment);
+  const me = useVane((s) => s.me);
+  const project = useVane((s) => s.state?.project ?? 'app');
+  const stage = useVane((s) => s.stage);
+  const canWrite = useVane((s) => s.canWrite);
+  const reading = useVane((s) => s.viewBranchId);
+  const busy = useVane((s) => s.busy.ai);
+  const askAi = useVane((s) => s.askAi);
 
   const [note, setNote] = useState<{ text: string; refusal: boolean } | null>(null);
   /** which of this panel's moves is running — the agent may also be busy with a start asked for on the page */

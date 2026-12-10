@@ -1,5 +1,5 @@
 /**
- * Grove — the one SQLite file. Owns: users, assignments, trees, events, grades, sessions, kv, feedback.
+ * Vane — the one SQLite file. Owns: users, assignments, trees, events, grades, sessions, kv, feedback.
  * Other server modules create their own tables with CREATE TABLE IF NOT EXISTS at import.
  */
 // The database path may be written in the project's .env: read it before the path is (a no-op under tests).
@@ -10,7 +10,7 @@ import { dirname } from 'node:path';
 import { normalizeSettings } from '../shared/checks';
 import type { Assignment, Grade, PilotFeedback, User } from '../shared/types';
 
-const file = process.env.GROVE_DB ?? 'data/grove.db';
+const file = process.env.VANE_DB ?? 'data/vane.db';
 if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
 
 export const db: DatabaseSync = new DatabaseSync(file);

@@ -1,5 +1,5 @@
 /**
- * Grove → Kiro specs (.kiro/specs/<slug>/{requirements,design,tasks}.md + steering). Compiled from ink only.
+ * Vane → Kiro specs (.kiro/specs/<slug>/{requirements,design,tasks}.md + steering). Compiled from ink only.
  */
 import type { FileMap, Spec } from '../types';
 import { screensMarkdown, usesMarkdown } from '../spec';
@@ -103,10 +103,10 @@ export function kiroFiles(spec: Spec): FileMap {
   des.push('## Error Handling', '',
     ...(solving
       ? [...(cases.length ? [`The spec says what each ${sketch.one} would catch — the mistake that test is there to find:`, '', ...cases, ''] : []),
-        'Where the spec does not say what to give back — when there is no answer, or the input is outside the stated limits — ask through the Grove channel (see AGENTS.md) rather than inventing it.']
+        'Where the spec does not say what to give back — when there is no answer, or the input is outside the stated limits — ask through the Vane channel (see AGENTS.md) rather than inventing it.']
       : cases.length
-      ? ['The spec names these cases:', '', ...cases, '', 'Anywhere else that behaviour on failure is not stated, ask through the Grove channel (see AGENTS.md) rather than inventing it.']
-      : ['The spec names no error cases beyond its rules. Where behaviour on failure is not stated, ask through the Grove channel (see AGENTS.md) rather than inventing it.']),
+      ? ['The spec names these cases:', '', ...cases, '', 'Anywhere else that behaviour on failure is not stated, ask through the Vane channel (see AGENTS.md) rather than inventing it.']
+      : ['The spec names no error cases beyond its rules. Where behaviour on failure is not stated, ask through the Vane channel (see AGENTS.md) rather than inventing it.']),
     ...(spec.openQuestions.length ? ['', 'Still open:', '', ...spec.openQuestions.map((q) => `- ${one(q.text)}`)] : []), '');
   des.push('## Testing Strategy', '');
   if (solving) {
@@ -163,7 +163,7 @@ export function kiroFiles(spec: Spec): FileMap {
   if (spec.signals.length) product.push(`## ${specHeading('signals', def.id)}`, '', ...spec.signals.map((l) => `- ${one(l.text)}`), '');
   product.push(`## ${specHeading('outOfScope', def.id)}`, '', ...(spec.outOfScope.length ? spec.outOfScope.map((l) => `- ${one(l.text)}`) : ['_Nothing was left out on purpose._']), '');
   product.push('## Working agreement', '',
-    `Build only what the spec says.${solving ? ` Every ${sketch.one} in the spec, with what it should give, is a test the code must pass.` : ''} If something is unclear, ask through the Grove channel in AGENTS.md; do not guess.`, '');
+    `Build only what the spec says.${solving ? ` Every ${sketch.one} in the spec, with what it should give, is a test the code must pass.` : ''} If something is unclear, ask through the Vane channel in AGENTS.md; do not guess.`, '');
 
   return {
     [`${dir}/requirements.md`]: req.join('\n'),

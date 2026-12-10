@@ -3,7 +3,7 @@ import { createLocalJWKSet, jwtVerify } from 'jose';
 import type { Assignment, User } from '../shared/types';
 
 // A throwaway database, set before anything imports ./db.
-process.env.GROVE_DB = `/private/tmp/claude-501/s/137412766652/scratchpad/lti-test-${process.pid}-${Date.now()}.db`;
+process.env.VANE_DB = `/private/tmp/claude-501/s/137412766652/scratchpad/lti-test-${process.pid}-${Date.now()}.db`;
 
 let keys: typeof import('./keys');
 let lms: typeof import('./lms');
@@ -45,7 +45,7 @@ describe('LTI keys and id_token', () => {
     expect(payload[`${LTI}version`]).toBe('1.3.0');
     expect(payload[`${LTI}deployment_id`]).toBe(keys.DEPLOYMENT_ID);
     expect(payload[`${LTI}roles`]).toEqual(['http://purl.imsglobal.org/vocab/lis/v2/membership#Learner']);
-    expect(payload[`${LTI}custom`]).toEqual({ grove_assignment: 'a-spec' });
+    expect(payload[`${LTI}custom`]).toEqual({ vane_assignment: 'a-spec' });
     expect(payload[keys.AGS_CLAIM]).toMatchObject({ lineitem: `${keys.BASE}/lms/ags/lineitems/a-spec` });
   });
 

@@ -15,7 +15,7 @@ import { replay } from '../../../shared/reducer';
 import { normalizeSettings, runChecks } from '../../../shared/checks';
 import { sumHelp } from '../../../shared/ledger';
 import { api } from '../lib/api';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { MiniTree } from '../tree/MiniTree';
 import { Check, Speech } from '../ui/icons';
 import {
@@ -59,8 +59,8 @@ function classHelp(data: OrchardResponse): Summary['help'] | null {
 export default function OrchardPage() {
   const { assignmentId = '' } = useParams();
   const navigate = useNavigate();
-  const me = useGrove((s) => s.me);
-  const loadMe = useGrove((s) => s.loadMe);
+  const me = useVane((s) => s.me);
+  const loadMe = useVane((s) => s.loadMe);
   const [data, setData] = useState<OrchardResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>('name');

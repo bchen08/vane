@@ -1,9 +1,9 @@
 /**
  * "Schoolhouse" — a local mock LMS that plays the LTI 1.3 PLATFORM faithfully:
  * OIDC auth endpoint, signed id_tokens, JWKS, OAuth2 client-credentials token endpoint, and the
- * AGS score service. Grove (the tool, server/lti.ts) talks to it only through those endpoints.
+ * AGS score service. Vane (the tool, server/lti.ts) talks to it only through those endpoints.
  *
- * It owns one table: lms_scores (every score Grove has posted; history kept, latest wins for display).
+ * It owns one table: lms_scores (every score Vane has posted; history kept, latest wins for display).
  */
 import express, { Router, type Request, type Response } from 'express';
 import { randomBytes } from 'node:crypto';
@@ -93,14 +93,14 @@ function scoresFor(assignmentId: string, userId: string): StoredScore[] {
   return out;
 }
 
-const ANCHOR_RE = /grove-head:\s*([0-9a-f]{6,64})/i;
+const ANCHOR_RE = /vane-head:\s*([0-9a-f]{6,64})/i;
 
 interface Standing {
   status: string;            // "Handed in — waiting to be graded"
   raw: string;               // "Submitted / PendingManual"
   grade: string;             // "82 / 100" or ''
   comment: string;
-  anchor: string | null;     // most recent grove-head hash seen in any comment
+  anchor: string | null;     // most recent vane-head hash seen in any comment
   anchorAt: string | null;
   at: string | null;
   updates: number;
@@ -130,7 +130,7 @@ function standing(assignmentId: string, userId: string): Standing {
   };
 }
 
-/** Escape a comment, setting any `grove-head:<hash>` anchor in mono. */
+/** Escape a comment, setting any `vane-head:<hash>` anchor in mono. */
 function commentHtml(comment: string): string {
   if (!comment) return '';
   const m = ANCHOR_RE.exec(comment);
@@ -224,7 +224,7 @@ export async function buildIdToken(o: { user: User; assignment: Assignment; nonc
     [`${LTI_CLAIM}resource_link`]: { id: a.id, title: a.title },
     [`${LTI_CLAIM}roles`]: [user.role === 'instructor' ? ROLE_INSTRUCTOR : ROLE_LEARNER],
     [`${LTI_CLAIM}context`]: { id: a.courseId, label: a.courseId, title: a.courseTitle },
-    [`${LTI_CLAIM}custom`]: { grove_assignment: a.id },
+    [`${LTI_CLAIM}custom`]: { vane_assignment: a.id },
     [`${LTI_CLAIM}launch_presentation`]: { return_url: `${BASE}/lms/course` },
     [AGS_CLAIM]: {
       scope: [AGS_SCOPE.lineitem, AGS_SCOPE.score, AGS_SCOPE.result],
@@ -346,7 +346,7 @@ lmsRouter.get('/lms/course', (req, res) => {
     return `<section class="panel"><h3>${esc(a.title)}</h3>
 ${a.brief.split(/\n{2,}/).map((para) => `<p>${esc(para.trim())}</p>`).join('\n')}
 <ul class="facts">${facts.join('')}</ul>${mine}
-<form method="post" action="${esc(`${BASE}/lti/login`)}">${fields}<button class="btn" type="submit">Open in Grove</button></form></section>`;
+<form method="post" action="${esc(`${BASE}/lti/login`)}">${fields}<button class="btn" type="submit">Open in Vane</button></form></section>`;
   }).join('');
   const body = `<p class="crumbs">Courses <span aria-hidden="true">›</span> ${esc(course.first.courseTitle)}</p>
 <h1>${esc(course.first.courseTitle)}</h1>
@@ -367,7 +367,7 @@ lmsRouter.get('/lms/gradebook', (req, res) => {
     const rows = students.map((s) => {
       const st = standing(a.id, s.id);
       const anchorNote = st.anchor && !ANCHOR_RE.test(st.comment)
-        ? `<div class="quiet">Anchored at hand-in: <code class="anchor">grove-head:${esc(st.anchor)}</code></div>` : '';
+        ? `<div class="quiet">Anchored at hand-in: <code class="anchor">vane-head:${esc(st.anchor)}</code></div>` : '';
       return `<tr><td>${esc(s.name)}</td>
 <td><span class="status">${esc(st.status)}</span>${st.raw ? `<div class="quiet">${esc(st.raw)}</div>` : ''}</td>
 <td class="num">${st.grade ? esc(st.grade) : `<span class="quiet">— / ${esc(a.maxPoints)}</span>`}</td>
@@ -381,7 +381,7 @@ lmsRouter.get('/lms/gradebook', (req, res) => {
   const title = user.role === 'instructor' ? 'Gradebook' : 'My grades';
   const body = `<p class="crumbs">Courses <span aria-hidden="true">›</span> ${esc(course.first.courseTitle)} <span aria-hidden="true">›</span> ${title}</p>
 <h1>${title}</h1>${tables}
-<p class="quiet">Scores arrive from Grove through the LTI Assignment and Grade Services.</p>`;
+<p class="quiet">Scores arrive from Vane through the LTI Assignment and Grade Services.</p>`;
   send(res, page({ title, user, nav: 'gradebook', body }));
 });
 
@@ -404,12 +404,12 @@ lmsRouter.get('/lms/auth', async (req, res) => {
 
   const idToken = await buildIdToken({ user, assignment, nonce: q('nonce') });
   res.status(200).type('html').set('Cache-Control', 'no-store').send(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Opening Grove — Schoolhouse</title>
+<html lang="en"><head><meta charset="utf-8"><title>Opening Vane — Schoolhouse</title>
 <style>body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:#34404f;margin:48px}</style></head>
 <body><form id="f" method="post" action="${esc(LAUNCH_URL)}">
 <input type="hidden" name="id_token" value="${esc(idToken)}">
 <input type="hidden" name="state" value="${esc(q('state'))}">
-<p>Opening Grove…</p><noscript><button type="submit">Continue to Grove</button></noscript>
+<p>Opening Vane…</p><noscript><button type="submit">Continue to Vane</button></noscript>
 </form><script>document.getElementById('f').submit()</script></body></html>`);
 });
 

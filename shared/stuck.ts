@@ -1,7 +1,7 @@
 /**
- * Grove — help on an empty line (CLAUDE.md §4.7): what a stuck student can ask the page for.
+ * Vane — help on an empty line (CLAUDE.md §4.7): what a stuck student can ask the page for.
  * Pure and deterministic: no I/O, no dates, no model. Nothing here ever throws — not on an empty tree,
- * a cut branch, a leaf that is not there or a kind Grove does not know.
+ * a cut branch, a leaf that is not there or a kind Vane does not know.
  *
  *   stuckOpeners     rung 1 — the worksheet hands over the first words of a sentence the student finishes.
  *                    An opener is a frame; it never carries an idea, a suggestion or a word about what to build.
@@ -452,7 +452,7 @@ export const EXAMPLES: ExampleSubject[] = [
  *
  * Four, and unlike one another (a stack, a single pass, two positions, a table), so that one is always left
  * when a student's own problem comes close to another. None is about finding two numbers that add up to a
- * target, the first problem many courses set. The words are Grove's own.
+ * target, the first problem many courses set. The words are Vane's own.
  */
 export const PROBLEM_EXAMPLES: ExampleSubject<'problem'>[] = [
   {

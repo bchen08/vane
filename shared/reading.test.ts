@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type {
-  Actor, AssignmentSettings, CardKind, GroveEvent, GroveEventBody, NewCard, ReadReason, StageId, TreeState,
+  Actor, AssignmentSettings, CardKind, VaneEvent, VaneEventBody, NewCard, ReadReason, StageId, TreeState,
 } from './types';
 import { apply, emptyTree, validate } from './reducer';
 import { hasOwn } from './view';
@@ -21,7 +21,7 @@ import { exportFiles } from './exporters/index';
 // ───────────────────────── a scripted history ─────────────────────────
 
 class Sim {
-  events: GroveEvent[] = [];
+  events: VaneEvent[] = [];
   state: TreeState = emptyTree('r1');
   private n = 0;
   private gap = 60_000;
@@ -29,12 +29,12 @@ class Sim {
 
   /** From here on, events are this far apart. */
   pace(ms: number): this { this.gap = ms; return this; }
-  do(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  do(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const why = validate(this.state, body, actor);
     if (why !== null) throw new Error(`rejected ${actor} ${body.type}: ${why}`);
     const seq = this.events.length + 1;
     this.clock += this.gap;
-    const e: GroveEvent = {
+    const e: VaneEvent = {
       treeId: 'r1', seq, at: new Date(this.clock).toISOString(), actor, body, prev: seq === 1 ? '' : 'h' + (seq - 1), hash: 'h' + seq,
     };
     this.events.push(e);
@@ -257,7 +257,7 @@ describe('the reading — five rows, the same on every sheet (§4.10)', () => {
     expect(after.whose.defence).toMatchObject({ asked: 1, withHelp: 1 });
   });
 
-  it('row 5 — not recorded: the student\'s own line about help from outside Grove, or nothing; never a flag, never a count', () => {
+  it('row 5 — not recorded: the student\'s own line about help from outside Vane, or nothing; never a flag, never a count', () => {
     const sim = plain();
     expect(reading(sim.state, sim.events, defaultSettings()).outside).toBe('');
     const flagsBefore = flagsFor(sim.state, sim.events, defaultSettings());

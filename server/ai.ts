@@ -1,5 +1,5 @@
 /**
- * Grove — the pencil. POST /api/trees/:id/ai
+ * Vane — the pencil. POST /api/trees/:id/ai
  *
  * Order (CLAUDE.md §9): session can write → assignment AI policy for (stage, role) → your view first →
  * produce drafts (Claude, else the offline engine) → one append: ai.asked, card.pencilled…
@@ -20,7 +20,7 @@ import { HELPER } from '../shared/names';
 import express, { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import type {
-  AiRequestBody, AiResponse, Card, CardKind, GroveEvent, GroveEventBody, NewCard, ProjectType, StageId, TreeState, Wire, WireEl,
+  AiRequestBody, AiResponse, Card, CardKind, VaneEvent, VaneEventBody, NewCard, ProjectType, StageId, TreeState, Wire, WireEl,
   WireElType,
 } from '../shared/types';
 import { hasFixedDirection, isProjectType, kindLabel, kindsForStage, projectDef, stageDef, featureWords } from '../shared/stages';
@@ -29,7 +29,7 @@ import { newId } from '../shared/ids';
 import { SAY_IT_ON_THE_LINE, validate } from '../shared/reducer';
 import { skepticOffline, sketchOffline } from '../shared/offline';
 import { getAssignment } from './db';
-import { GroveError, appendEvents, loadState } from './events';
+import { VaneError, appendEvents, loadState } from './events';
 import { assertCanWrite, requireUser } from './auth';
 import { claudeAvailable, claudeJson } from './claude';
 
@@ -345,21 +345,21 @@ async function handle(req: Request): Promise<AiResponse> {
   const role = body.role as Role;
   const stage = Number(body.stage) as StageId;
   // The scribe is retired: what a student says goes on the line as their own writing, not through the agent.
-  if ((body.role as string) === 'scribe') throw new GroveError(400, SAY_IT_ON_THE_LINE);
-  if (!ROLES.includes(role)) throw new GroveError(400, `${HELPER.The} can poke holes or sketch — nothing else.`);
-  if (![1, 2, 3, 4, 5, 6].includes(stage)) throw new GroveError(400, 'That page does not exist.');
+  if ((body.role as string) === 'scribe') throw new VaneError(400, SAY_IT_ON_THE_LINE);
+  if (!ROLES.includes(role)) throw new VaneError(400, `${HELPER.The} can poke holes or sketch — nothing else.`);
+  if (![1, 2, 3, 4, 5, 6].includes(stage)) throw new VaneError(400, 'That page does not exist.');
 
   // 1. The instructor's limits for this stage and move.
   const assignment = getAssignment(row.assignmentId);
   const ai = assignment?.settings?.ai;
   if (!ai?.enabled || !ai.stages?.[stage]?.[role]) {
-    throw new GroveError(403, `Your instructor has turned ${HELPER.the} off for this stage.`);
+    throw new VaneError(403, `Your instructor has turned ${HELPER.the} off for this stage.`);
   }
 
   const state = loadState(treeId);
   // Pencil lands on the living line, so it must read the living line too.
   if (typeof body.leafId === 'string' && state.branches[body.leafId] && body.leafId !== state.tip) {
-    throw new GroveError(403, `${HELPER.The} works on your living branch — go back to it first.`);
+    throw new VaneError(403, `${HELPER.The} works on your living branch — go back to it first.`);
   }
   const leafId = state.tip;
   const project = projectOf(state);
@@ -369,11 +369,11 @@ async function handle(req: Request): Promise<AiResponse> {
   // Strictly this page, strictly the student's: features inked on stage 4 do not unlock the sketcher, and
   // neither does anything given with the assignment — one screen (or command, call, step, place) of their own does.
   if (!ownInk(state, leafId, stage)) {
-    throw new GroveError(403, role === 'sketcher'
+    throw new VaneError(403, role === 'sketcher'
       ? `Name one ${sketches.one} of your own on this page first — ${HELPER.the} sketches after you, not instead of you.`
       : `Write something of your own on this page first — ${HELPER.the} responds to your thinking.`);
   }
-  if (role === 'sketcher' && stage !== 5) throw new GroveError(403, `${HELPER.The} sketches ${sketches.many} on the Sketch page.`);
+  if (role === 'sketcher' && stage !== 5) throw new VaneError(403, `${HELPER.The} sketches ${sketches.many} on the Sketch page.`);
 
   // 3. Drafts: Claude when available, the offline engine otherwise or on any failure.
   let drafts: NewCard[] = [];
@@ -385,7 +385,7 @@ async function handle(req: Request): Promise<AiResponse> {
         : project === 'app' ? await sketchClaude(state, leafId)
         : await sketchUsesClaude(state, leafId, project);
     } catch (e) {
-      process.stderr.write(`[grove:ai] ${e instanceof Error ? e.message : String(e)}; using the offline engine\n`);
+      process.stderr.write(`[vane:ai] ${e instanceof Error ? e.message : String(e)}; using the offline engine\n`);
       drafts = [];
     }
     if (drafts.length) engine = 'claude';
@@ -406,15 +406,15 @@ async function handle(req: Request): Promise<AiResponse> {
 
   // 4. One append: ai.asked, then a card.pencilled per draft.
   const requestId = newId('r_');
-  const events: GroveEvent[] = [];
-  const pencilled = (list: NewCard[]): GroveEventBody[] => [
+  const events: VaneEvent[] = [];
+  const pencilled = (list: NewCard[]): VaneEventBody[] => [
     { type: 'ai.asked', requestId, role, stage, produced: list.length, engine },
-    ...list.map((card): GroveEventBody => ({ type: 'card.pencilled', card, role, requestId })),
+    ...list.map((card): VaneEventBody => ({ type: 'card.pencilled', card, role, requestId })),
   ];
   try {
     events.push(...appendEvents(treeId, 'ai', pencilled(drafts)));
   } catch (e) {
-    if (!(e instanceof GroveError) || e.status !== 400 || !drafts.length) throw e;
+    if (!(e instanceof VaneError) || e.status !== 400 || !drafts.length) throw e;
     // A draft the reducer will not take must not sink the rest: keep the ones that stand on their own.
     drafts = drafts.filter((card) => validate(state, { type: 'card.pencilled', card, role, requestId }, 'ai') === null);
     events.push(...appendEvents(treeId, 'ai', pencilled(drafts)));
@@ -431,7 +431,7 @@ aiRouter.post('/api/trees/:id/ai', express.json({ limit: '256kb' }), requireUser
   handle(req).then(
     (out) => res.json(out),
     (e: unknown) => {
-      if (e instanceof GroveError) res.status(e.status).json({ error: e.message });
+      if (e instanceof VaneError) res.status(e.status).json({ error: e.message });
       else next(e);
     },
   );

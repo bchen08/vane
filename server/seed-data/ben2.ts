@@ -13,7 +13,7 @@
  *     and never built on;
  *   · three marks said aloud instead of typed — his own, like the rest; one command from the sketcher, no example;
  *   · a dry-run hand-off with a one-word answer (→ thin-answer); a hand-in note that says in a sentence
- *     what help he had outside Grove;
+ *     what help he had outside Vane;
  *   · after hand-in, the instructor's marks for the two defence prompts the ledger wrote about his starts.
  * Two checks fail: his own feature has no "done when", and the sketched command has no example.
  */

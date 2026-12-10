@@ -1,12 +1,12 @@
 /**
- * Grove — who am I, the dev door, reading a tree, writing steps, handing in, verifying the chain.
+ * Vane — who am I, the dev door, reading a tree, writing steps, handing in, verifying the chain.
  */
 import { Router } from 'express';
 import type { Request } from 'express';
 import { assertCanRead, assertCanWrite, endSession, requireUser, startSession } from '../auth';
 import { claudeStatus } from '../claude';
 import { getAssignment, getTreeFor, getUser, listAssignments, listUsers, updateTreeRow } from '../db';
-import { appendEvents, assertStudentBodies, GroveError, loadEvents, loadState, plantTree, treeMeta, verifyChain } from '../events';
+import { appendEvents, assertStudentBodies, VaneError, loadEvents, loadState, plantTree, treeMeta, verifyChain } from '../events';
 import { publishScore } from '../lti';
 import { readReasonOf } from '../readlist';
 import type { AppendResponse, MeResponse, TreeResponse } from '../../shared/types';
@@ -35,24 +35,24 @@ treesRouter.get('/api/me', requireUser, (req, res) => {
 
 // ───────────────────────── the dev door (local development only) ─────────────────────────
 function devDoorOpen(req: Request): boolean {
-  if (process.env.GROVE_DEV_LOGIN === '0') return false;
+  if (process.env.VANE_DEV_LOGIN === '0') return false;
   const from = req.socket.remoteAddress ?? '';
   return from === '127.0.0.1' || from === '::1' || from === '::ffff:127.0.0.1';
 }
 
 treesRouter.get('/api/dev/login', (req, res) => {
-  if (!devDoorOpen(req)) throw new GroveError(404, 'The dev door is closed. Open Grove from your course.');
+  if (!devDoorOpen(req)) throw new VaneError(404, 'The dev door is closed. Open Vane from your course.');
   const user = getUser(String(req.query.user ?? ''));
-  if (!user) throw new GroveError(404, 'There is no one here by that name.');
+  if (!user) throw new VaneError(404, 'There is no one here by that name.');
   const wanted = typeof req.query.assignment === 'string' ? req.query.assignment : '';
   const assignment = wanted ? getAssignment(wanted) : listAssignments()[0] ?? null;
-  if (wanted && !assignment) throw new GroveError(404, 'That assignment does not exist.');
+  if (wanted && !assignment) throw new VaneError(404, 'That assignment does not exist.');
   startSession(res, { userId: user.id, role: user.role, assignmentId: assignment?.id ?? null, via: 'dev' });
   res.redirect('/');
 });
 
 treesRouter.get('/api/dev/people', (req, res) => {
-  if (!devDoorOpen(req)) throw new GroveError(404, 'The dev door is closed. Open Grove from your course.');
+  if (!devDoorOpen(req)) throw new VaneError(404, 'The dev door is closed. Open Vane from your course.');
   res.json({ users: listUsers(), assignments: listAssignments() });
 });
 
@@ -66,7 +66,7 @@ treesRouter.get('/api/trees/:id', requireUser, (req, res) => {
   const id = String(req.params.id);
   const row = assertCanRead(req, id);
   const assignment = getAssignment(row.assignmentId);
-  if (!assignment) throw new GroveError(404, 'The assignment this tree belongs to is gone.');
+  if (!assignment) throw new VaneError(404, 'The assignment this tree belongs to is gone.');
   const state = loadState(id);
   const out: TreeResponse = {
     meta: treeMeta(id),
@@ -92,7 +92,7 @@ treesRouter.post('/api/trees/:id/submit', requireUser, async (req, res) => {
   const id = String(req.params.id);
   const row = assertCanWrite(req, id);
   const assignment = getAssignment(row.assignmentId);
-  if (!assignment) throw new GroveError(404, 'The assignment this tree belongs to is gone.');
+  if (!assignment) throw new VaneError(404, 'The assignment this tree belongs to is gone.');
 
   const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 2000) : '';
   const events = appendEvents(id, 'student', [note ? { type: 'tree.submitted', note } : { type: 'tree.submitted' }]);
@@ -111,7 +111,7 @@ treesRouter.post('/api/trees/:id/submit', requireUser, async (req, res) => {
       scoreMaximum: assignment.maxPoints,
       activityProgress: 'Submitted',
       gradingProgress: 'PendingManual',
-      comment: `grove-head:${headHash} events:${count}`,
+      comment: `vane-head:${headHash} events:${count}`,
     });
   } catch (err) {
     passback = { ok: false, detail: err instanceof Error ? err.message : 'The LMS could not be reached.' };

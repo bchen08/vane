@@ -19,7 +19,7 @@ import {
 } from '../../../shared/stages';
 import { newId } from '../../../shared/ids';
 import { api } from '../lib/api';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { Check, Cross, Lock } from '../ui/icons';
 import { InstructorBar, courseUrlOf, errText } from './marks';
 import './settings.css';
@@ -129,8 +129,8 @@ export default function SettingsPage() {
   const { assignmentId = '' } = useParams();
   const [loaded, setLoaded] = useState<{ assignment: Assignment; started: number | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const me = useGrove((st) => st.me);
-  const loadMe = useGrove((st) => st.loadMe);
+  const me = useVane((st) => st.me);
+  const loadMe = useVane((st) => st.loadMe);
   // the bar's way back to the course comes from how this session was launched
   useEffect(() => { if (!me) loadMe().catch(() => undefined); }, [me, loadMe]);
   const courseUrl = courseUrlOf(me?.launch);
@@ -394,7 +394,7 @@ export function SettingsSheet(p: { assignmentId: string; assignment: Assignment;
         </label>
       </div>
       <section className="set-group" aria-labelledby="set-extra">
-        <h3 className="set-stage" id="set-extra" title="Shown before Grove’s own on the line each is for. Write them about a different project.">Your examples</h3>
+        <h3 className="set-stage" id="set-extra" title="Shown before Vane’s own on the line each is for. Write them about a different project.">Your examples</h3>
         <div className="set-add" role="group" aria-label="Add an example of your own">
           {kindSelect(exKind, exPages, 'The line this example is for', (k) => { setExDraft({ ...exDraft, kind: k as CardKind }); setExError(null); })}
           <GrowingField label="An example of your own" placeholder="About a different project…" value={exDraft.text} disabled={extraFull}

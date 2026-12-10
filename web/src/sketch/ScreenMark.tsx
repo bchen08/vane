@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Card, TreeState, Wire } from '../../../shared/types';
 import { inkInView } from '../../../shared/view';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { Tick } from '../ui/Tick';
 import { HoldToInk } from '../ui/HoldToInk';
 import { Pop } from '../ui/Pop';
@@ -103,10 +103,10 @@ export function Covers(p: {
 
 export function ScreenMark(p: { card: Card; state: TreeState; leafId: string; readOnly?: boolean }) {
   const { card, state, leafId } = p;
-  const storeCanWrite = useGrove((s) => s.canWrite);
-  const edit = useGrove((s) => s.edit);
-  const ink = useGrove((s) => s.ink);
-  const erase = useGrove((s) => s.erase);
+  const storeCanWrite = useVane((s) => s.canWrite);
+  const edit = useVane((s) => s.edit);
+  const ink = useVane((s) => s.ink);
+  const erase = useVane((s) => s.erase);
 
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(card.text);

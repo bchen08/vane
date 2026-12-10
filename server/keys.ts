@@ -2,7 +2,7 @@
  * Signing keys and LTI constants.
  *
  * Two independent RS256 keypairs live here: one for the mock platform ("Schoolhouse", signs id_tokens)
- * and one for the tool (Grove, signs OAuth client assertions for AGS). Each side only ever reads the
+ * and one for the tool (Vane, signs OAuth client assertions for AGS). Each side only ever reads the
  * other's *public* key, and only over HTTP via its JWKS URL — never through this module — so the
  * platform can be swapped for a real LMS by changing configuration.
  *
@@ -12,28 +12,28 @@ import { randomBytes } from 'node:crypto';
 import { exportJWK, generateKeyPair, importJWK, type JWK } from 'jose';
 import { kvGet, kvSet } from './db';
 
-export const PORT = process.env.GROVE_PORT ?? '4747';
+export const PORT = process.env.VANE_PORT ?? '4747';
 export const BASE = `http://localhost:${PORT}`;
 /** Alias — the spec text calls it `base`. */
 export const base = BASE;
 
 // ── The mock platform's identity (what Schoolhouse says about itself) ──
 export const ISSUER = `${BASE}/lms`;
-export const CLIENT_ID = 'grove-local';
+export const CLIENT_ID = 'vane-local';
 export const DEPLOYMENT_ID = 'schoolhouse-1';
 
 /**
- * The tool's registration with *a* platform. Defaults point at Schoolhouse; pointing Grove at Canvas
+ * The tool's registration with *a* platform. Defaults point at Schoolhouse; pointing Vane at Canvas
  * (or any LTI 1.3 platform) means setting these, not editing code.
  */
 export const PLATFORM = {
-  name: process.env.GROVE_LTI_PLATFORM_NAME ?? 'Schoolhouse',
-  issuer: process.env.GROVE_LTI_ISSUER ?? ISSUER,
-  clientId: process.env.GROVE_LTI_CLIENT_ID ?? CLIENT_ID,
-  deploymentId: process.env.GROVE_LTI_DEPLOYMENT_ID ?? DEPLOYMENT_ID,
-  authUrl: process.env.GROVE_LTI_AUTH_URL ?? `${ISSUER}/auth`,
-  jwksUrl: process.env.GROVE_LTI_JWKS_URL ?? `${ISSUER}/jwks`,
-  tokenUrl: process.env.GROVE_LTI_TOKEN_URL ?? `${ISSUER}/token`,
+  name: process.env.VANE_LTI_PLATFORM_NAME ?? 'Schoolhouse',
+  issuer: process.env.VANE_LTI_ISSUER ?? ISSUER,
+  clientId: process.env.VANE_LTI_CLIENT_ID ?? CLIENT_ID,
+  deploymentId: process.env.VANE_LTI_DEPLOYMENT_ID ?? DEPLOYMENT_ID,
+  authUrl: process.env.VANE_LTI_AUTH_URL ?? `${ISSUER}/auth`,
+  jwksUrl: process.env.VANE_LTI_JWKS_URL ?? `${ISSUER}/jwks`,
+  tokenUrl: process.env.VANE_LTI_TOKEN_URL ?? `${ISSUER}/token`,
 } as const;
 
 /** The tool's own URLs. */

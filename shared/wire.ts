@@ -1,5 +1,5 @@
 /**
- * Grove — wireframe → standalone SVG string. Pure; no external fonts.
+ * Vane — wireframe → standalone SVG string. Pure; no external fonts.
  * Every element sits in its own <g id="…"> so Figma names the layers; the root group carries the screen name.
  */
 import type { Wire, WireEl } from './types';

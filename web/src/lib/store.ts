@@ -1,7 +1,7 @@
 import { HELPER } from '../../../shared/names';
 import { create } from 'zustand';
 import type {
-  AiRequestBody, AiResponse, AppendResponse, Assignment, CardKind, GroveEvent, GroveEventBody, HelpRequestBody, HelpResponse,
+  AiRequestBody, AiResponse, AppendResponse, Assignment, CardKind, VaneEvent, VaneEventBody, HelpRequestBody, HelpResponse,
   MeResponse, NewCard, StageId, StartChunk, StartRequestBody, TreeMeta, TreeResponse, TreeState, Wire,
 } from '../../../shared/types';
 import { apply, emptyTree, replay, validate } from '../../../shared/reducer';
@@ -12,11 +12,11 @@ import { saveDrafts } from './drafts';
 
 export type CardPatch = { text?: string; wire?: Wire; shows?: string[]; isStart?: boolean; pasted?: boolean };
 
-export interface GroveStore {
+export interface VaneStore {
   me: MeResponse | null;
   meta: TreeMeta | null;
   assignment: Assignment | null;
-  events: GroveEvent[];
+  events: VaneEvent[];
   state: TreeState | null;
   canWrite: boolean;
   stage: StageId;
@@ -27,8 +27,8 @@ export interface GroveStore {
 
   loadMe(): Promise<MeResponse>;
   loadTree(treeId: string): Promise<void>;
-  act(bodies: GroveEventBody | GroveEventBody[]): Promise<void>;
-  ingest(events: GroveEvent[]): void;
+  act(bodies: VaneEventBody | VaneEventBody[]): Promise<void>;
+  ingest(events: VaneEvent[]): void;
   askAi(r: Omit<AiRequestBody, 'leafId'>): Promise<AiResponse>;
   /** Rungs 1 and 2 of the ladder of help: records the ask, answers with the questions or the example. Throws like askAi. */
   askHelp(stage: StageId, kind: CardKind, rung: 1 | 2): Promise<HelpResponse>;
@@ -55,15 +55,15 @@ export interface GroveStore {
  * `events` in the store is always confirmed + provisional envelopes for the pending batches,
  * and `state` is always replay(events) — the same reducer the server runs.
  */
-let confirmed: GroveEvent[] = [];
-let pending: { key: number; at: string; bodies: GroveEventBody[] }[] = [];
+let confirmed: VaneEvent[] = [];
+let pending: { key: number; at: string; bodies: VaneEventBody[] }[] = [];
 let queue: Promise<void> = Promise.resolve();
 let batchKey = 0;
 let currentTreeId = '';
 
-function provisional(treeId: string): GroveEvent[] {
+function provisional(treeId: string): VaneEvent[] {
   let seq = confirmed.length ? confirmed[confirmed.length - 1].seq : 0;
-  const out: GroveEvent[] = [];
+  const out: VaneEvent[] = [];
   for (const p of pending) {
     for (const body of p.bodies) {
       out.push({ treeId, seq: ++seq, at: p.at, actor: 'student', body, prev: 'pending', hash: 'pending' });
@@ -72,7 +72,7 @@ function provisional(treeId: string): GroveEvent[] {
   return out;
 }
 
-function rebuild(treeId: string): { events: GroveEvent[]; state: TreeState } {
+function rebuild(treeId: string): { events: VaneEvent[]; state: TreeState } {
   const events = [...confirmed, ...provisional(treeId)];
   let state: TreeState;
   try {
@@ -86,9 +86,9 @@ function rebuild(treeId: string): { events: GroveEvent[]; state: TreeState } {
   return { events, state };
 }
 
-function mergeConfirmed(incoming: GroveEvent[]) {
+function mergeConfirmed(incoming: VaneEvent[]) {
   if (!incoming.length) return;
-  const bySeq = new Map<number, GroveEvent>();
+  const bySeq = new Map<number, VaneEvent>();
   for (const e of confirmed) bySeq.set(e.seq, e);
   for (const e of incoming) bySeq.set(e.seq, e);
   confirmed = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
@@ -107,7 +107,7 @@ function sentence(e: unknown): string {
  * The leaf whose page is on screen: the cut branch being read, if there is one, otherwise the tip.
  * `reading` is that cut branch's id (null on the living line) — the sheet is read-only while it is set.
  */
-export function leafOnScreen(s: Pick<GroveStore, 'state' | 'viewBranchId'>): { leafId: string; reading: string | null } | null {
+export function leafOnScreen(s: Pick<VaneStore, 'state' | 'viewBranchId'>): { leafId: string; reading: string | null } | null {
   const state = s.state;
   if (!state) return null;
   const reading = s.viewBranchId && state.branches[s.viewBranchId] ? s.viewBranchId : null;
@@ -115,8 +115,8 @@ export function leafOnScreen(s: Pick<GroveStore, 'state' | 'viewBranchId'>): { l
   return { leafId: isLeaf(state, reading) ? reading : leafUnder(state, reading), reading };
 }
 
-export const useGrove = create<GroveStore>((set, get) => {
-  const sync = (extra?: Partial<GroveStore>) => {
+export const useVane = create<VaneStore>((set, get) => {
+  const sync = (extra?: Partial<VaneStore>) => {
     const r = rebuild(currentTreeId);
     set({ events: r.events, state: r.state, busy: { ...get().busy, saving: pending.length > 0 }, ...extra });
   };
@@ -126,7 +126,7 @@ export const useGrove = create<GroveStore>((set, get) => {
    * a written mark goes to the way the tip is on, so they must be on the record before the tip moves.
    * Not when the step would be refused: then the page stays, and so does what is being typed.
    */
-  const turnPage = (body: GroveEventBody) => {
+  const turnPage = (body: VaneEventBody) => {
     const s = get();
     if (!s.state || !s.canWrite) return;
     try { if (validate(s.state, body, 'student') === null) saveDrafts(); } catch { /* refused: nothing turns */ }
@@ -328,7 +328,7 @@ export const useGrove = create<GroveStore>((set, get) => {
     fork(atStage, name, splitName = 'First way') {
       const s = get().state;
       if (!s) return Promise.resolve();
-      const body: GroveEventBody = {
+      const body: VaneEventBody = {
         type: 'branch.forked', leafId: s.tip, atStage, newBranchId: newId('b_'), name,
         splitBranchId: newId('b_'), splitName,
       };
@@ -339,7 +339,7 @@ export const useGrove = create<GroveStore>((set, get) => {
     },
 
     prune(branchId, reason) {
-      const body: GroveEventBody = { type: 'branch.pruned', branchId, reason };
+      const body: VaneEventBody = { type: 'branch.pruned', branchId, reason };
       // cutting the way being worked on moves the student to another one: what was typed on it is saved to it first
       const s = get().state;
       if (s && s.branches[s.tip] && pathTo(s, s.tip).some((b) => b.id === branchId)) turnPage(body);
@@ -351,7 +351,7 @@ export const useGrove = create<GroveStore>((set, get) => {
     },
 
     moveTip(branchId) {
-      const body: GroveEventBody = { type: 'tip.moved', branchId };
+      const body: VaneEventBody = { type: 'tip.moved', branchId };
       turnPage(body);
       set({ viewBranchId: null });
       return get().act(body);

@@ -1,5 +1,5 @@
 /**
- * Grove — the append-only, hash-chained record (CLAUDE.md §5, invariant 7).
+ * Vane — the append-only, hash-chained record (CLAUDE.md §5, invariant 7).
  * State is always replay(events). The server sets seq, at and actor; clients never do.
  */
 import { createHash } from 'node:crypto';
@@ -8,37 +8,37 @@ import { canonicalJson } from '../shared/canonical';
 import { newId } from '../shared/ids';
 import { apply, emptyTree, replay, validate } from '../shared/reducer';
 import { STUDENT_EVENT_TYPES } from '../shared/types';
-import type { Actor, GroveEvent, GroveEventBody, TreeMeta, TreeState, VerifyResponse } from '../shared/types';
+import type { Actor, VaneEvent, VaneEventBody, TreeMeta, TreeState, VerifyResponse } from '../shared/types';
 
-export class GroveError extends Error {
+export class VaneError extends Error {
   status: number;
   constructor(status: number, message: string) {
     super(message);
-    this.name = 'GroveError';
+    this.name = 'VaneError';
     this.status = status;
   }
 }
 
 type Row = Record<string, any>;
-type Entry = { events: GroveEvent[]; state: TreeState };
+type Entry = { events: VaneEvent[]; state: TreeState };
 
 /** treeId → everything replayed so far. Checked against the row count on every read, so it can never serve a stale chain. */
 const cache = new Map<string, Entry>();
 
-export function hashEvent(prev: string, e: { treeId: string; seq: number; at: string; actor: Actor; body: GroveEventBody }): string {
+export function hashEvent(prev: string, e: { treeId: string; seq: number; at: string; actor: Actor; body: VaneEventBody }): string {
   const payload = canonicalJson({ treeId: e.treeId, seq: e.seq, at: e.at, actor: e.actor, body: e.body });
   return createHash('sha256').update(prev + '\n' + payload).digest('hex');
 }
 
-function readRows(treeId: string): GroveEvent[] {
+function readRows(treeId: string): VaneEvent[] {
   const rows = db.prepare('SELECT treeId, seq, at, actor, body, prev, hash FROM events WHERE treeId = ? ORDER BY seq').all(treeId) as Row[];
   return rows.map((r) => ({
     treeId: r.treeId, seq: Number(r.seq), at: r.at, actor: r.actor as Actor,
-    body: JSON.parse(r.body) as GroveEventBody, prev: r.prev, hash: r.hash,
+    body: JSON.parse(r.body) as VaneEventBody, prev: r.prev, hash: r.hash,
   }));
 }
 
-function replayAll(treeId: string, events: GroveEvent[]): TreeState {
+function replayAll(treeId: string, events: VaneEvent[]): TreeState {
   return events.length ? replay(events) : emptyTree(treeId);
 }
 
@@ -53,7 +53,7 @@ function entry(treeId: string): Entry {
   return c;
 }
 
-export function loadEvents(treeId: string): GroveEvent[] {
+export function loadEvents(treeId: string): VaneEvent[] {
   return entry(treeId).events.slice();
 }
 
@@ -63,7 +63,7 @@ export function loadState(treeId: string): TreeState {
 
 function normaliseAt(at: string): string {
   const d = new Date(at);
-  if (Number.isNaN(d.getTime())) throw new GroveError(400, `"${at}" is not a time.`);
+  if (Number.isNaN(d.getTime())) throw new VaneError(400, `"${at}" is not a time.`);
   return d.toISOString();
 }
 
@@ -76,9 +76,9 @@ function isConstraint(err: unknown): boolean {
  * Append bodies to a tree's record. Atomic: either every body lands or none does.
  * `o.at` is for the seed only (one time for all, or one per body); times never run backwards.
  */
-export function appendEvents(treeId: string, actor: Actor, bodies: GroveEventBody[], o?: { at?: string | string[] }): GroveEvent[] {
-  if (!Array.isArray(bodies) || bodies.length === 0) throw new GroveError(400, 'There was nothing to save.');
-  if (!getTreeRow(treeId)) throw new GroveError(404, 'That tree does not exist.');
+export function appendEvents(treeId: string, actor: Actor, bodies: VaneEventBody[], o?: { at?: string | string[] }): VaneEvent[] {
+  if (!Array.isArray(bodies) || bodies.length === 0) throw new VaneError(400, 'There was nothing to save.');
+  if (!getTreeRow(treeId)) throw new VaneError(404, 'That tree does not exist.');
 
   const own = !db.isTransaction;
   if (own) db.exec('BEGIN IMMEDIATE');
@@ -86,19 +86,19 @@ export function appendEvents(treeId: string, actor: Actor, bodies: GroveEventBod
     const current = entry(treeId);
     const events = current.events.slice();
     let state = current.state;
-    const out: GroveEvent[] = [];
+    const out: VaneEvent[] = [];
     let title: string | undefined;
     let submittedAt: string | null | undefined;
     const insert = db.prepare('INSERT INTO events (treeId, seq, at, actor, body, prev, hash) VALUES (?, ?, ?, ?, ?, ?, ?)');
 
     for (let i = 0; i < bodies.length; i++) {
       if (!bodies[i] || typeof bodies[i] !== 'object' || typeof (bodies[i] as { type?: unknown }).type !== 'string') {
-        throw new GroveError(400, 'That step could not be read.');
+        throw new VaneError(400, 'That step could not be read.');
       }
       // Round-trip through JSON so what we hash is exactly what we store.
-      const body = JSON.parse(JSON.stringify(bodies[i])) as GroveEventBody;
+      const body = JSON.parse(JSON.stringify(bodies[i])) as VaneEventBody;
       const problem = validate(state, body, actor);
-      if (problem) throw new GroveError(state.submitted ? 409 : 400, problem);
+      if (problem) throw new VaneError(state.submitted ? 409 : 400, problem);
 
       const last = events[events.length - 1];
       const seq = events.length + 1;
@@ -108,7 +108,7 @@ export function appendEvents(treeId: string, actor: Actor, bodies: GroveEventBod
       if (last && at < last.at) at = last.at;
 
       const hash = hashEvent(prev, { treeId, seq, at, actor, body });
-      const e: GroveEvent = { treeId, seq, at, actor, body, prev, hash };
+      const e: VaneEvent = { treeId, seq, at, actor, body, prev, hash };
       insert.run(treeId, seq, at, actor, JSON.stringify(body), prev, hash);
       state = apply(state, e);
       events.push(e);
@@ -129,40 +129,40 @@ export function appendEvents(treeId: string, actor: Actor, bodies: GroveEventBod
       try { db.exec('ROLLBACK'); } catch { /* nothing to roll back */ }
     }
     cache.delete(treeId);
-    if (err instanceof GroveError) throw err;
-    if (isConstraint(err)) throw new GroveError(409, 'The record moved on while that was being saved. Reload the page and try again.');
+    if (err instanceof VaneError) throw err;
+    if (isConstraint(err)) throw new VaneError(409, 'The record moved on while that was being saved. Reload the page and try again.');
     throw err;
   }
 }
 
-/** Students may post only STUDENT_EVENT_TYPES; everything else is produced server-side. Throws GroveError(400|403). */
-export function assertStudentBodies(bodies: unknown): GroveEventBody[] {
-  if (!Array.isArray(bodies) || bodies.length === 0) throw new GroveError(400, 'There was nothing to save.');
-  if (bodies.length > 200) throw new GroveError(400, 'That is too many steps to save at once.');
+/** Students may post only STUDENT_EVENT_TYPES; everything else is produced server-side. Throws VaneError(400|403). */
+export function assertStudentBodies(bodies: unknown): VaneEventBody[] {
+  if (!Array.isArray(bodies) || bodies.length === 0) throw new VaneError(400, 'There was nothing to save.');
+  if (bodies.length > 200) throw new VaneError(400, 'That is too many steps to save at once.');
   for (const b of bodies) {
     const type = b && typeof b === 'object' ? (b as { type?: unknown }).type : undefined;
-    if (typeof type !== 'string') throw new GroveError(400, 'That step could not be read.');
+    if (typeof type !== 'string') throw new VaneError(400, 'That step could not be read.');
     if (!(STUDENT_EVENT_TYPES as string[]).includes(type)) {
-      throw new GroveError(403, `"${type}" is not something you can add to the record yourself.`);
+      throw new VaneError(403, `"${type}" is not something you can add to the record yourself.`);
     }
   }
-  return bodies as GroveEventBody[];
+  return bodies as VaneEventBody[];
 }
 
 /** Recompute every hash and every prev link straight from the rows on disk (never from the cache). */
 export function verifyChain(treeId: string): VerifyResponse {
   const row = getTreeRow(treeId);
-  if (!row) throw new GroveError(404, 'That tree does not exist.');
+  if (!row) throw new VaneError(404, 'That tree does not exist.');
   const rows = db.prepare('SELECT treeId, seq, at, actor, body, prev, hash FROM events WHERE treeId = ? ORDER BY seq').all(treeId) as Row[];
 
   let brokenAtSeq: number | undefined;
   let prev = '';
-  const events: GroveEvent[] = [];
+  const events: VaneEvent[] = [];
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     const seq = Number(r.seq);
-    let body: GroveEventBody | null = null;
-    try { body = JSON.parse(r.body) as GroveEventBody; } catch { body = null; }
+    let body: VaneEventBody | null = null;
+    try { body = JSON.parse(r.body) as VaneEventBody; } catch { body = null; }
     const sound =
       body !== null &&
       seq === i + 1 &&
@@ -212,7 +212,7 @@ export function plantTree(assignmentId: string, studentId: string, title: string
     appendEvents(id, 'system', [{ type: 'tree.planted', title, trunkId: newId('b_'), trunkName: 'Trunk', project }], when);
     if (given.length) {
       // Planted, not live: the sheet keeps these marks whatever the assignment says later.
-      const marks: GroveEventBody[] = given.map((g) => ({
+      const marks: VaneEventBody[] = given.map((g) => ({
         type: 'card.given', card: { id: g.id, stage: g.stage, kind: g.kind, text: g.text },
       }));
       appendEvents(id, 'instructor', marks, when);
@@ -223,7 +223,7 @@ export function plantTree(assignmentId: string, studentId: string, title: string
       try { db.exec('ROLLBACK'); } catch { /* nothing to roll back */ }
     }
     cache.delete(id);
-    if (!(err instanceof GroveError) && isConstraint(err)) {
+    if (!(err instanceof VaneError) && isConstraint(err)) {
       const raced = getTreeFor(assignmentId, studentId);
       if (raced) return raced;
     }
@@ -234,7 +234,7 @@ export function plantTree(assignmentId: string, studentId: string, title: string
 
 export function treeMeta(treeId: string): TreeMeta {
   const row = getTreeRow(treeId);
-  if (!row) throw new GroveError(404, 'That tree does not exist.');
+  if (!row) throw new VaneError(404, 'That tree does not exist.');
   const { events } = entry(treeId);
   return {
     id: row.id,

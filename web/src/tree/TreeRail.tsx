@@ -9,7 +9,7 @@ import type { StageId } from '../../../shared/types';
 import { runChecks } from '../../../shared/checks';
 import { stagesFor } from '../../../shared/stages';
 import { isCut, isLeaf, leafUnder } from '../../../shared/view';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { Fork, Lock } from '../ui/icons';
 import { TreeDrawing } from './TreeDrawing';
 import './tree.css';
@@ -20,14 +20,14 @@ function safe<T>(f: () => T, fallback: T): T {
 }
 
 export function TreeRail() {
-  const state = useGrove((s) => s.state);
-  const stage = useGrove((s) => s.stage);
-  const viewBranchId = useGrove((s) => s.viewBranchId);
-  const canWrite = useGrove((s) => s.canWrite);
-  const assignment = useGrove((s) => s.assignment);
-  const goStage = useGrove((s) => s.goStage);
-  const viewBranch = useGrove((s) => s.viewBranch);
-  const moveTip = useGrove((s) => s.moveTip);
+  const state = useVane((s) => s.state);
+  const stage = useVane((s) => s.stage);
+  const viewBranchId = useVane((s) => s.viewBranchId);
+  const canWrite = useVane((s) => s.canWrite);
+  const assignment = useVane((s) => s.assignment);
+  const goStage = useVane((s) => s.goStage);
+  const viewBranch = useVane((s) => s.viewBranch);
+  const moveTip = useVane((s) => s.moveTip);
 
   // only matters on a narrow window, where the tree folds away beside the stepper
   const [treeShown, setTreeShown] = useState(false);

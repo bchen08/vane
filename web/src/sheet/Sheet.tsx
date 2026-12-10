@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { StageId, TreeState } from '../../../shared/types';
 import { hasFixedDirection, stagesFor } from '../../../shared/stages';
-import { leafOnScreen, useGrove } from '../lib/store';
+import { leafOnScreen, useVane } from '../lib/store';
 import { Boundary } from '../ui/Boundary';
 import { ArrowLeft, ArrowRight, Note, Question } from '../ui/icons';
 import { HandoffPanel } from '../handoff/HandoffPanel';
@@ -12,7 +12,7 @@ import { cutOf, lensOpener, waysAt } from './alternatives';
 
 /** Reading a cut branch: one line — that it was cut, why, and the two things to do about it. */
 function CutLine(p: { state: TreeState; reading: string; canWrite: boolean }) {
-  const viewBranch = useGrove((s) => s.viewBranch);
+  const viewBranch = useVane((s) => s.viewBranch);
   const cut = cutOf(p.state, p.reading);
   const reason = cut?.pruneReason?.trim();
   return (
@@ -28,7 +28,7 @@ function CutLine(p: { state: TreeState; reading: string; canWrite: boolean }) {
 /** One page, as it is while it stays on screen: which of its two asked-for lines is open is forgotten when it turns. */
 function Page(p: { state: TreeState; leafId: string; reading: string | null; stage: StageId; canWrite: boolean }) {
   const { state, leafId, reading, stage, canWrite } = p;
-  const goStage = useGrove((s) => s.goStage);
+  const goStage = useVane((s) => s.goStage);
   const [more, setMore] = useState<'question' | 'note' | null>(null);
 
   const readOnly = !canWrite || !!reading;
@@ -110,10 +110,10 @@ function Page(p: { state: TreeState; leafId: string; reading: string | null; sta
  * and one empty line for each thing the page asks for. Checks and the agent sit beside it, in the frame's right panel.
  */
 export function Sheet() {
-  const state = useGrove((s) => s.state);
-  const stage = useGrove((s) => s.stage);
-  const canWrite = useGrove((s) => s.canWrite);
-  const viewBranchId = useGrove((s) => s.viewBranchId);
+  const state = useVane((s) => s.state);
+  const stage = useVane((s) => s.stage);
+  const canWrite = useVane((s) => s.canWrite);
+  const viewBranchId = useVane((s) => s.viewBranchId);
   const on = leafOnScreen({ state, viewBranchId });
   const leafShown = on?.leafId;
   // a turned page starts at its top

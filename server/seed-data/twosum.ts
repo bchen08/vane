@@ -4,7 +4,7 @@
  * printed on every sheet of the assignment. The limits are LeetCode's own (2 to 10,000 numbers, either
  * order back), so they differ from Project 3's — and at 10,000 numbers "every pair" is 49,995,000 additions,
  * slow but not impossible, which makes the choice between ways a real one.
- * The statement is told in Grove's own words; only the facts (the examples, the limits) are LeetCode's.
+ * The statement is told in Vane's own words; only the facts (the examples, the limits) are LeetCode's.
  *
  * The sheets seeded on it (ana4, ben4, chidi4, dara4, eli4) are there to show how ideas are grown on the
  * page: ways side by side through the lenses, a cut reversed with a reason, a starting idea taken and

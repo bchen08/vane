@@ -1,5 +1,5 @@
 /**
- * Grove — Claude, via the official SDK. Two call shapes:
+ * Vane — Claude, via the official SDK. Two call shapes:
  *   claudeJson — system + user → a JSON object matching a schema (the skeptic, the sketcher);
  *   claudeText — system + user → a short piece of plain text, streamed as it is written (the starter).
  * Both return null on ANY failure (no key, refusal, truncation, timeout, API error, bad JSON, empty answer);
@@ -22,8 +22,8 @@ const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 /** The question asked at start-up is small and must never hold the server up. */
 const CHECK_TIMEOUT_MS = 8_000;
 
-const mainModel = (): string => process.env.GROVE_MODEL || DEFAULT_MODEL;
-const startModel = (): string => process.env.GROVE_START_MODEL || DEFAULT_START_MODEL;
+const mainModel = (): string => process.env.VANE_MODEL || DEFAULT_MODEL;
+const startModel = (): string => process.env.VANE_START_MODEL || DEFAULT_START_MODEL;
 
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
@@ -46,7 +46,7 @@ let spare: string | null =
 const hasKey = (): boolean => !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 
 export function claudeAvailable(): boolean {
-  return hasKey() && process.env.GROVE_AI !== 'offline' && refused === null;
+  return hasKey() && process.env.VANE_AI !== 'offline' && refused === null;
 }
 
 /** Why the offline agent is the one answering: no key is set, AI was set to offline, or the API refused the key. */
@@ -55,7 +55,7 @@ export interface ClaudeStatus { engine: 'claude' | 'offline'; why?: OfflineWhy }
 
 /** Which engine answers a student who asks now — and, when it is the offline one, why. */
 export function claudeStatus(): ClaudeStatus {
-  if (process.env.GROVE_AI === 'offline') return { engine: 'offline', why: 'off' };
+  if (process.env.VANE_AI === 'offline') return { engine: 'offline', why: 'off' };
   if (!hasKey()) return { engine: 'offline', why: 'no-key' };
   if (refused !== null) return { engine: 'offline', why: 'refused' };
   return { engine: 'claude' };
@@ -97,7 +97,7 @@ async function knows(model: string): Promise<{ known: Known; detail?: string }> 
  */
 export async function checkClaude(): Promise<string> {
   const offline = 'The agent: the built-in offline agent';
-  if (process.env.GROVE_AI === 'offline') return `${offline} (GROVE_AI=offline).`;
+  if (process.env.VANE_AI === 'offline') return `${offline} (VANE_AI=offline).`;
   if (!hasKey()) return `${offline} — no ANTHROPIC_API_KEY is set. Put one in .env, or in the environment, to use Claude.`;
   try {
     const model = mainModel();
@@ -113,8 +113,8 @@ export async function checkClaude(): Promise<string> {
     }
     const starter = start === model ? main : await knows(start);
     const notes: string[] = [];
-    if (main.known === 'no-model') notes.push(`the API does not know the model “${model}” (check GROVE_MODEL), so the offline agent pokes holes and sketches`);
-    if (starter.known === 'no-model' && start !== model) notes.push(`the API does not know the model “${start}” (check GROVE_START_MODEL), so the offline agent gives starting ideas`);
+    if (main.known === 'no-model') notes.push(`the API does not know the model “${model}” (check VANE_MODEL), so the offline agent pokes holes and sketches`);
+    if (starter.known === 'no-model' && start !== model) notes.push(`the API does not know the model “${start}” (check VANE_START_MODEL), so the offline agent gives starting ideas`);
     const unchecked = main.known === 'unknown' ? main.detail : starter.known === 'unknown' ? starter.detail : undefined;
     if (unchecked) notes.push(`not checked (${unchecked}); the offline agent answers whenever Claude cannot`);
     const names = start === model ? model : `${model}; starting ideas on ${start}`;
@@ -125,7 +125,7 @@ export async function checkClaude(): Promise<string> {
 }
 
 function log(line: string): void {
-  process.stderr.write(`[grove:claude] ${line}\n`);
+  process.stderr.write(`[vane:claude] ${line}\n`);
 }
 
 function describe(e: unknown, o: { timeoutMs?: number; modelVar?: string } = {}): string {
@@ -135,7 +135,7 @@ function describe(e: unknown, o: { timeoutMs?: number; modelVar?: string } = {})
   if (e instanceof Anthropic.APIConnectionError) return `connection error: ${e.message}`;
   if (e instanceof Anthropic.AuthenticationError) return 'authentication failed (check ANTHROPIC_API_KEY)';
   if (e instanceof Anthropic.PermissionDeniedError) return `permission denied: ${e.message}`;
-  if (e instanceof Anthropic.NotFoundError) return `not found (check ${o.modelVar ?? 'GROVE_MODEL'}): ${e.message}`;
+  if (e instanceof Anthropic.NotFoundError) return `not found (check ${o.modelVar ?? 'VANE_MODEL'}): ${e.message}`;
   if (e instanceof Anthropic.RateLimitError) return 'rate limited';
   if (e instanceof Anthropic.BadRequestError) return `bad request: ${e.message}`;
   if (e instanceof Anthropic.APIError) return `API error ${e.status}: ${e.message}`;
@@ -208,7 +208,7 @@ export async function claudeJson<T>(o: { system: string; user: string; schema: o
 /**
  * Ask Claude for a short piece of plain text and stream it: `onDelta` is called with each piece of text as it
  * arrives, and the whole text is returned once the answer is complete. Used by the starter (CLAUDE.md §9),
- * so the model is `GROVE_START_MODEL` (default `claude-haiku-5-5`) unless one is named.
+ * so the model is `VANE_START_MODEL` (default `claude-haiku-5-5`) unless one is named.
  *
  * Null on any failure, refusal or empty answer — also when `signal` is aborted (the asker went away).
  * Text may already have reached `onDelta` by then; the caller decides what to do about it.
@@ -273,7 +273,7 @@ export async function claudeText(o: {
   } catch (e) {
     if (o.signal?.aborted) return null; // nobody is waiting for it any more
     if (e instanceof Anthropic.AuthenticationError) keyRefused();
-    log(`${describe(e, { timeoutMs: START_TIMEOUT_MS, modelVar: 'GROVE_START_MODEL' })}; using the offline starter`);
+    log(`${describe(e, { timeoutMs: START_TIMEOUT_MS, modelVar: 'VANE_START_MODEL' })}; using the offline starter`);
     return null;
   }
 }

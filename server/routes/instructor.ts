@@ -1,11 +1,11 @@
 /**
- * Grove — the instructor's side: the orchard, AI limits and points, the defence, grading with passback,
+ * Vane — the instructor's side: the orchard, AI limits and points, the defence, grading with passback,
  * reopening, pilot slips. Checks are deterministic; the instructor decides the grade (no AI anywhere on this path).
  */
 import { Router } from 'express';
 import { assertCanRead, requireInstructor } from '../auth';
 import { addFeedback, getAssignment, getGrade, listFeedback, listTreeRows, listUsers, saveGrade, updateTreeRow, upsertAssignment } from '../db';
-import { appendEvents, GroveError, loadEvents, loadState, treeMeta } from '../events';
+import { appendEvents, VaneError, loadEvents, loadState, treeMeta } from '../events';
 import { publishScore } from '../lti';
 import { readListOf } from '../readlist';
 import { checkGiven, checkHelp, DEFENCE_POINTS_LIMIT, maxPointsFor, READ_ONE_IN, READ_ONE_IN_LIMIT, readOneInOf, runChecks, stageReached } from '../../shared/checks';
@@ -16,7 +16,7 @@ import { isCut, pathTo } from '../../shared/view';
 import { STAGE_IDS } from '../../shared/types';
 import type {
   AiStagePolicy, Assignment, AssignmentSettings, CheckResult, DefenceOutcome, DefenceRequest, GivenMark, Grade, GradeRequest,
-  GroveEventBody, OrchardResponse, OrchardRow, PilotFeedback, ProjectType, ReadReason, StageId,
+  VaneEventBody, OrchardResponse, OrchardRow, PilotFeedback, ProjectType, ReadReason, StageId,
 } from '../../shared/types';
 
 export const instructorRouter = Router();
@@ -24,7 +24,7 @@ export const instructorRouter = Router();
 /** An instructor's session comes from one assignment's launch; it does not reach into another's. */
 function assertOwnAssignment(req: { session?: { assignmentId?: string | null } }, assignmentId: string): void {
   const launched = req.session?.assignmentId;
-  if (launched && launched !== assignmentId) throw new GroveError(403, 'That assignment belongs to another course.');
+  if (launched && launched !== assignmentId) throw new VaneError(403, 'That assignment belongs to another course.');
 }
 
 // ───────────────────────── the orchard ─────────────────────────
@@ -68,7 +68,7 @@ function orchardRow(treeId: string, assignment: Assignment, place: number, read:
 
 instructorRouter.get('/api/assignments/:id/orchard', requireInstructor, (req, res) => {
   const assignment = getAssignment(String(req.params.id));
-  if (!assignment) throw new GroveError(404, 'That assignment does not exist.');
+  if (!assignment) throw new VaneError(404, 'That assignment does not exist.');
   assertOwnAssignment(req, assignment.id);
   const treeRows = listTreeRows(assignment.id);
   // Who is called when for the defence: a fixed-seed shuffle of every sheet, so being called first means nothing.
@@ -81,7 +81,7 @@ instructorRouter.get('/api/assignments/:id/orchard', requireInstructor, (req, re
       const at = order.indexOf(t.id);
       rows.push(orchardRow(t.id, assignment, at < 0 ? treeRows.length : at + 1, t.submittedAt ? toRead[t.id] ?? null : null));
     } catch (err) {
-      console.error(`[grove] could not read tree ${t.id} for the orchard:`, err);
+      console.error(`[vane] could not read tree ${t.id} for the orchard:`, err);
     }
   }
   const started = new Set(treeRows.map((t) => t.studentId));
@@ -96,7 +96,7 @@ const READ_ONE_IN_SENTENCE = `How many sheets to draw one from needs to be a who
 
 /** What the instructor sent, laid over what the assignment has now. A field left out keeps its current value. */
 export function readSettings(input: unknown, current: AssignmentSettings): AssignmentSettings {
-  if (!input || typeof input !== 'object') throw new GroveError(400, 'Those settings could not be read.');
+  if (!input || typeof input !== 'object') throw new VaneError(400, 'Those settings could not be read.');
   const raw = input as Partial<AssignmentSettings>;
 
   const stages = {} as Record<StageId, AiStagePolicy>;
@@ -113,11 +113,11 @@ export function readSettings(input: unknown, current: AssignmentSettings): Assig
 
   const points: Record<string, number> = { ...(current.points ?? {}) };
   if (raw.points !== undefined) {
-    if (!raw.points || typeof raw.points !== 'object') throw new GroveError(400, 'Points need to be numbers.');
+    if (!raw.points || typeof raw.points !== 'object') throw new VaneError(400, 'Points need to be numbers.');
     for (const [id, v] of Object.entries(raw.points)) {
       if (!(id in points) && Object.keys(points).length) continue; // only checks that exist
       const n = Number(v);
-      if (!Number.isFinite(n) || n < 0 || n > 1000) throw new GroveError(400, `Points for "${id}" need to be a number from 0 up.`);
+      if (!Number.isFinite(n) || n < 0 || n > 1000) throw new VaneError(400, `Points for "${id}" need to be a number from 0 up.`);
       points[id] = n;
     }
   }
@@ -125,20 +125,20 @@ export function readSettings(input: unknown, current: AssignmentSettings): Assig
   const words = (v: unknown, was: number, lo: number): number => {
     if (v === undefined) return was;
     const n = Math.round(Number(v));
-    if (!Number.isFinite(n) || n < lo || n > 50) throw new GroveError(400, 'Word counts need to be small whole numbers.');
+    if (!Number.isFinite(n) || n < lo || n > 50) throw new VaneError(400, 'Word counts need to be small whole numbers.');
     return n;
   };
 
   let project: ProjectType = isProjectType(current.project) ? current.project : 'app';
   if (raw.project !== undefined) {
-    if (!isProjectType(raw.project)) throw new GroveError(400, 'Grove does not know that kind of project.');
+    if (!isProjectType(raw.project)) throw new VaneError(400, 'Vane does not know that kind of project.');
     project = raw.project;
   }
 
   let given: GivenMark[] = Array.isArray(current.given) ? current.given : [];
   if (raw.given !== undefined) {
     const problem = checkGiven(raw.given);
-    if (problem) throw new GroveError(400, problem);
+    if (problem) throw new VaneError(400, problem);
     given = (raw.given as GivenMark[]).map((g) => ({ id: g.id, stage: g.stage, kind: g.kind, text: g.text.trim() }));
   }
 
@@ -151,7 +151,7 @@ export function readSettings(input: unknown, current: AssignmentSettings): Assig
   if (raw.help !== undefined) {
     const sent: unknown = raw.help && typeof raw.help === 'object' && !Array.isArray(raw.help) ? { ...help, ...raw.help } : raw.help;
     const problem = checkHelp(sent);
-    if (problem) throw new GroveError(400, problem);
+    if (problem) throw new VaneError(400, problem);
     const h = sent as AssignmentSettings['help'];
     help = { questions: h.questions, examples: h.examples, extra: h.extra.map((e) => ({ kind: e.kind, text: e.text.trim() })) };
   }
@@ -160,7 +160,7 @@ export function readSettings(input: unknown, current: AssignmentSettings): Assig
   if (raw.defencePoints !== undefined) {
     const v: unknown = raw.defencePoints;
     const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
-    if (!Number.isInteger(n) || n < 0 || n > DEFENCE_POINTS_LIMIT) throw new GroveError(400, DEFENCE_POINTS_SENTENCE);
+    if (!Number.isInteger(n) || n < 0 || n > DEFENCE_POINTS_LIMIT) throw new VaneError(400, DEFENCE_POINTS_SENTENCE);
     defencePoints = n;
   }
 
@@ -169,7 +169,7 @@ export function readSettings(input: unknown, current: AssignmentSettings): Assig
   if (raw.readOneIn !== undefined) {
     const v: unknown = raw.readOneIn;
     const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
-    if (!Number.isInteger(n) || n < 0 || n > READ_ONE_IN_LIMIT) throw new GroveError(400, READ_ONE_IN_SENTENCE);
+    if (!Number.isInteger(n) || n < 0 || n > READ_ONE_IN_LIMIT) throw new VaneError(400, READ_ONE_IN_SENTENCE);
     readOneIn = n;
   }
 
@@ -188,7 +188,7 @@ export function readSettings(input: unknown, current: AssignmentSettings): Assig
 
 instructorRouter.put('/api/assignments/:id/settings', requireInstructor, (req, res) => {
   const assignment = getAssignment(String(req.params.id));
-  if (!assignment) throw new GroveError(404, 'That assignment does not exist.');
+  if (!assignment) throw new VaneError(404, 'That assignment does not exist.');
   assertOwnAssignment(req, assignment.id);
   const body = req.body && typeof req.body === 'object' && 'settings' in req.body ? req.body.settings : req.body;
   const settings = readSettings(body, assignment.settings);
@@ -239,7 +239,7 @@ function readDefence(sent: unknown, lineMax: number, earlier: Grade | null): Gra
   if (sent === undefined || sent === null) return { points: clamp(earlier?.defence?.points ?? 0), max };
   const n = Number(sent);
   if (typeof sent === 'boolean' || (typeof sent === 'string' && !sent.trim()) || !Number.isFinite(n)) {
-    throw new GroveError(400, `Points for the defence need to be a whole number from 0 to ${max}.`);
+    throw new VaneError(400, `Points for the defence need to be a whole number from 0 to ${max}.`);
   }
   return { points: clamp(n), max };
 }
@@ -248,7 +248,7 @@ instructorRouter.post('/api/trees/:id/grade', requireInstructor, async (req, res
   const id = String(req.params.id);
   const row = assertCanRead(req, id);
   const assignment = getAssignment(row.assignmentId);
-  if (!assignment) throw new GroveError(404, 'The assignment this tree belongs to is gone.');
+  if (!assignment) throw new VaneError(404, 'The assignment this tree belongs to is gone.');
 
   const body = (req.body ?? {}) as Partial<GradeRequest>;
   const overrides: Grade['overrides'] = {};
@@ -268,7 +268,7 @@ instructorRouter.post('/api/trees/:id/grade', requireInstructor, async (req, res
   let score = totals.score;
   if (body.score !== undefined && body.score !== null) {
     score = Number(body.score);
-    if (!Number.isFinite(score) || score < 0) throw new GroveError(400, 'The score needs to be a number from 0 up.');
+    if (!Number.isFinite(score) || score < 0) throw new VaneError(400, 'The score needs to be a number from 0 up.');
   }
 
   const grade: Grade = {
@@ -310,16 +310,16 @@ instructorRouter.post('/api/trees/:id/defence', requireInstructor, (req, res) =>
   assertCanRead(req, id); // an instructor's session reaches only the trees of its own assignment
   const b = (req.body ?? {}) as Partial<DefenceRequest>;
   const prompt = typeof b.prompt === 'string' ? b.prompt.trim() : '';
-  if (!prompt) throw new GroveError(400, 'Say which question you asked.');
-  if (prompt.length > LIMITS.text) throw new GroveError(400, `That question is too long. Keep it under ${LIMITS.text} characters.`);
+  if (!prompt) throw new VaneError(400, 'Say which question you asked.');
+  if (prompt.length > LIMITS.text) throw new VaneError(400, `That question is too long. Keep it under ${LIMITS.text} characters.`);
   if (typeof b.outcome !== 'string' || !(DEFENCE_OUTCOMES as readonly string[]).includes(b.outcome)) {
-    throw new GroveError(400, 'Say how it went: explained it, explained it with help, or could not explain it.');
+    throw new VaneError(400, 'Say how it went: explained it, explained it with help, or could not explain it.');
   }
-  if (b.note !== undefined && b.note !== null && typeof b.note !== 'string') throw new GroveError(400, 'A note is a sentence or two.');
+  if (b.note !== undefined && b.note !== null && typeof b.note !== 'string') throw new VaneError(400, 'A note is a sentence or two.');
   const note = typeof b.note === 'string' ? b.note.trim() : '';
-  if (note.length > LIMITS.note) throw new GroveError(400, `That note is too long. Keep it under ${LIMITS.note} characters.`);
+  if (note.length > LIMITS.note) throw new VaneError(400, `That note is too long. Keep it under ${LIMITS.note} characters.`);
 
-  const mark: GroveEventBody = note
+  const mark: VaneEventBody = note
     ? { type: 'defence.recorded', prompt, outcome: b.outcome as DefenceOutcome, note }
     : { type: 'defence.recorded', prompt, outcome: b.outcome as DefenceOutcome };
   // The record takes this from the instructor even on a sheet that has been handed in (and only this).
@@ -338,13 +338,13 @@ instructorRouter.post('/api/trees/:id/reopen', requireInstructor, (req, res) => 
 
 // ───────────────────────── pilot feedback slip ─────────────────────────
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], what: string): T => {
-  if (typeof v !== 'string' || !(allowed as readonly string[]).includes(v)) throw new GroveError(400, `Please answer: ${what}`);
+  if (typeof v !== 'string' || !(allowed as readonly string[]).includes(v)) throw new VaneError(400, `Please answer: ${what}`);
   return v as T;
 };
 
 instructorRouter.post('/api/feedback', requireInstructor, (req, res) => {
   const b = (req.body ?? {}) as Partial<PilotFeedback>;
-  if (typeof b.assignmentId !== 'string' || !getAssignment(b.assignmentId)) throw new GroveError(404, 'That assignment does not exist.');
+  if (typeof b.assignmentId !== 'string' || !getAssignment(b.assignmentId)) throw new VaneError(404, 'That assignment does not exist.');
   assertOwnAssignment(req, b.assignmentId);
   const slip: PilotFeedback = {
     assignmentId: b.assignmentId,

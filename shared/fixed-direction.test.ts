@@ -1,22 +1,22 @@
 /**
- * Grove — things a browser pass over a fixed-brief, command-line sheet turned up (5 Dec 2026),
+ * Vane — things a browser pass over a fixed-brief, command-line sheet turned up (5 Dec 2026),
  * pinned so they stay fixed. See CLAUDE.md §4.5 and §4.6.
  */
 import { describe, expect, it } from 'vitest';
-import type { Actor, GroveEvent, GroveEventBody, TreeState } from './types';
+import type { Actor, VaneEvent, VaneEventBody, TreeState } from './types';
 import { apply, emptyTree, validate } from './reducer';
 import { FIXED_DIRECTION, hasFixedDirection, stageDef } from './stages';
 import { sketchOffline } from './offline';
 import { runChecks } from './checks';
 
-function grow(steps: [GroveEventBody, Actor?][]): TreeState {
+function grow(steps: [VaneEventBody, Actor?][]): TreeState {
   let state = emptyTree('fd1');
   let seq = 0;
   for (const [body, actor = 'student'] of steps) {
     const why = validate(state, body, actor);
     if (why !== null) throw new Error(`setup: ${actor} ${body.type} was rejected: ${why}`);
     seq += 1;
-    const e: GroveEvent = {
+    const e: VaneEvent = {
       treeId: 'fd1', seq, at: new Date(Date.parse('2026-12-01T09:00:00.000Z') + seq * 60_000).toISOString(), actor, body,
       prev: seq === 1 ? '' : 'h' + (seq - 1), hash: 'h' + seq,
     };
@@ -25,7 +25,7 @@ function grow(steps: [GroveEventBody, Actor?][]): TreeState {
   return state;
 }
 
-const brief: [GroveEventBody, Actor?][] = [
+const brief: [VaneEventBody, Actor?][] = [
   [{ type: 'tree.planted', title: 'Untitled idea', trunkId: 'trunk', project: 'cli' }, 'system'],
   [{ type: 'card.given', card: { id: 'g-approach', stage: 3, kind: 'approach', text: 'A command-line tool the TAs run on the course server' } }, 'instructor'],
   [{ type: 'card.given', card: { id: 'g-swap', stage: 4, kind: 'feature', text: 'Swap a shift with another TA' } }, 'instructor'],

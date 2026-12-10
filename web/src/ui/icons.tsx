@@ -1,5 +1,5 @@
 /*
- * Grove's icons: clean line icons drawn on a 20 × 20 grid, one stroke weight (1.5px at any size),
+ * Vane's icons: clean line icons drawn on a 20 × 20 grid, one stroke weight (1.5px at any size),
  * round caps and joins, stroke = currentColor. Decorative by default (aria-hidden) — label the button,
  * not the icon. Names are stable: other screens import them; add, never rename.
  */

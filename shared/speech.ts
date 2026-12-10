@@ -1,5 +1,5 @@
 /**
- * Grove — speaking is writing. Pure helpers for the mic on a line (CLAUDE.md §3.2 item 25, §8).
+ * Vane — speaking is writing. Pure helpers for the mic on a line (CLAUDE.md §3.2 item 25, §8).
  *
  * What a student says into a line is the student's own words, exactly as what they type is: it lands in the
  * line as text they can see and change, and Enter inks it — a `card.written`, never a pencil mark, never

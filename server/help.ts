@@ -1,5 +1,5 @@
 /**
- * Grove — help on an empty line (CLAUDE.md §4.7): what a stuck student can ask for.
+ * Vane — help on an empty line (CLAUDE.md §4.7): what a stuck student can ask for.
  *
  *   POST /api/trees/:id/help    rungs 1 and 2 — the worksheet's own help. No model: up to three sentence
  *                               openers for the line, or a worked example about a different project. Works with
@@ -22,7 +22,7 @@ import { HELPER } from '../shared/names';
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import type {
-  Branch, Card, CardKind, GroveEvent, GroveEventBody, HelpRequestBody, HelpResponse, NewCard, ProjectType, StageId, StartChunk,
+  Branch, Card, CardKind, VaneEvent, VaneEventBody, HelpRequestBody, HelpResponse, NewCard, ProjectType, StageId, StartChunk,
   StartRequestBody, TreeState,
 } from '../shared/types';
 import { STAGE_IDS } from '../shared/types';
@@ -36,7 +36,7 @@ import { GIVEN_NOTE, about, pageBrief, projectOf } from './ai';
 import { assertCanWrite, requireUser } from './auth';
 import { claudeAvailable, claudeText } from './claude';
 import { getAssignment } from './db';
-import { GroveError, appendEvents, loadState } from './events';
+import { VaneError, appendEvents, loadState } from './events';
 
 const NOT_THE_TIP = 'Help is for your living branch — go back to it first.';
 const NOT_A_LINE = 'That is not a line on this page.';
@@ -55,14 +55,14 @@ const SHOW_AFTER = 24;
 
 function readLine(body: { stage?: unknown; kind?: unknown }): { stage: StageId; kind: CardKind } {
   const stage = Number(body.stage) as StageId;
-  if (!STAGE_IDS.includes(stage)) throw new GroveError(400, 'That page does not exist.');
-  if (typeof body.kind !== 'string' || !body.kind) throw new GroveError(400, 'Say which line you are stuck on.');
+  if (!STAGE_IDS.includes(stage)) throw new VaneError(400, 'That page does not exist.');
+  if (typeof body.kind !== 'string' || !body.kind) throw new VaneError(400, 'Say which line you are stuck on.');
   return { stage, kind: body.kind as CardKind };
 }
 
 /** Help lands on the living line, so it is asked from the living line: the request names the tip. */
 function assertTip(state: TreeState, leafId: unknown): void {
-  if (typeof leafId !== 'string' || leafId !== state.tip) throw new GroveError(403, NOT_THE_TIP);
+  if (typeof leafId !== 'string' || leafId !== state.tip) throw new VaneError(403, NOT_THE_TIP);
 }
 
 // ───────────────────────── rungs 1 and 2: the worksheet ─────────────────────────
@@ -74,7 +74,7 @@ function help(req: Request): HelpResponse {
   const { stage, kind } = readLine(body);
   const rung = Number(body.rung);
   if (rung !== 1 && rung !== 2) {
-    throw new GroveError(400, 'The page can give you openers or show you an example. A start is asked for on its own.');
+    throw new VaneError(400, 'The page can give you openers or show you an example. A start is asked for on its own.');
   }
 
   const state = loadState(treeId);
@@ -84,11 +84,11 @@ function help(req: Request): HelpResponse {
   const assignment = getAssignment(row.assignmentId);
   const settings = assignment?.settings ?? defaultSettings();
   // `settings.help.questions` switches the openers: the key keeps the name it had when rung 1 asked questions.
-  if (rung === 1 && settings.help?.questions === false) throw new GroveError(403, OPENERS_OFF);
-  if (rung === 2 && settings.help?.examples === false) throw new GroveError(403, EXAMPLES_OFF);
+  if (rung === 1 && settings.help?.questions === false) throw new VaneError(403, OPENERS_OFF);
+  if (rung === 2 && settings.help?.examples === false) throw new VaneError(403, EXAMPLES_OFF);
 
   const project = projectOf(state);
-  if (!stuckKinds(stage, project).includes(kind)) throw new GroveError(403, NOT_A_LINE);
+  if (!stuckKinds(stage, project).includes(kind)) throw new VaneError(403, NOT_A_LINE);
 
   const leafId = state.tip;
   const hadOwn = hasOwn(state, leafId, stage, kind);
@@ -368,17 +368,17 @@ function startChecks(req: Request): { treeId: string; state: TreeState; stage: S
 
   // The instructor's limits: a start is the pencil's, so it follows the AI limits.
   const ai = getAssignment(row.assignmentId)?.settings?.ai;
-  if (!ai?.enabled || !ai.stages?.[stage]?.starter) throw new GroveError(403, STARTS_AWAY);
+  if (!ai?.enabled || !ai.stages?.[stage]?.starter) throw new VaneError(403, STARTS_AWAY);
 
   const project = projectOf(state);
-  if (!canStart(kind)) throw new GroveError(403, noStart(kind, project));
-  if (!stuckKinds(stage, project).includes(kind)) throw new GroveError(403, NOT_A_LINE);
+  if (!canStart(kind)) throw new VaneError(403, noStart(kind, project));
+  if (!stuckKinds(stage, project).includes(kind)) throw new VaneError(403, NOT_A_LINE);
 
   // Nothing is gated: a start does not wait for the openers or the example.
   // Anything else the record would refuse (a sheet already handed in, say) is refused now, not mid-stream.
-  const ask: GroveEventBody = { type: 'help.asked', stage, kind, rung: 3, hadOwn: hasOwn(state, state.tip, stage, kind) };
+  const ask: VaneEventBody = { type: 'help.asked', stage, kind, rung: 3, hadOwn: hasOwn(state, state.tip, stage, kind) };
   const problem = validate(state, ask, 'ai');
-  if (problem) throw new GroveError(state.submitted ? 409 : 400, problem);
+  if (problem) throw new VaneError(state.submitted ? 409 : 400, problem);
 
   return { treeId, state, stage, kind };
 }
@@ -453,11 +453,11 @@ async function start(req: Request, res: Response): Promise<void> {
     const now = loadState(treeId);
     const hadOwn = hasOwn(now, now.tip, stage, kind);
     const requestId = newId('r_');
-    const asked = (produced: number): GroveEventBody[] => [
+    const asked = (produced: number): VaneEventBody[] => [
       { type: 'help.asked', stage, kind, rung: 3, hadOwn },
       { type: 'ai.asked', requestId, role: 'starter', stage, produced, engine },
     ];
-    let events: GroveEvent[] | null = null;
+    let events: VaneEvent[] | null = null;
     if (text) {
       const card: NewCard = { id: newId('c_'), stage, kind, text, hadOwn };
       if (fromId) card.fromId = fromId;
@@ -465,16 +465,16 @@ async function start(req: Request, res: Response): Promise<void> {
         events = appendEvents(treeId, 'ai', [...asked(1), { type: 'card.pencilled', card, role: 'starter', requestId }]);
       } catch (e) {
         // An idea the record will not take must not sink the ask: the ask is still recorded, with nothing produced.
-        if (!(e instanceof GroveError) || e.status !== 400) throw e;
+        if (!(e instanceof VaneError) || e.status !== 400) throw e;
         if (validate(now, asked(0)[0], 'ai') !== null) throw e;
-        process.stderr.write(`[grove:start] the record refused the idea (${e.message}); recording the ask alone\n`);
+        process.stderr.write(`[vane:start] the record refused the idea (${e.message}); recording the ask alone\n`);
       }
     }
     if (events) send({ done: true, events, engine });
     else send({ done: true, events: appendEvents(treeId, 'ai', asked(0)), engine, message: NOTHING_TO_START_FROM });
   } catch (e) {
-    if (!(e instanceof GroveError)) console.error('[grove] the starter failed:', e);
-    send({ error: e instanceof GroveError ? e.message : COULD_NOT_FINISH });
+    if (!(e instanceof VaneError)) console.error('[vane] the starter failed:', e);
+    send({ error: e instanceof VaneError ? e.message : COULD_NOT_FINISH });
   } finally {
     if (!res.writableEnded) res.end();
   }
@@ -492,7 +492,7 @@ helpRouter.post('/api/trees/:id/start', requireUser, (req: Request, res: Respons
   start(req, res).catch((e: unknown) => {
     // Only a refusal before the stream reaches here; once the stream has begun, errors travel as a chunk.
     if (res.headersSent) { if (!res.writableEnded) res.end(); return; }
-    if (e instanceof GroveError) res.status(e.status).json({ error: e.message });
+    if (e instanceof VaneError) res.status(e.status).json({ error: e.message });
     else next(e);
   });
 });

@@ -1,5 +1,5 @@
 const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' };
-const UNREACHABLE = "Grove can't reach its server just now.";
+const UNREACHABLE = "Vane can't reach its server just now.";
 
 /** The sentence a failed answer carries: the server's own when it sent one. */
 function failure(res: Response, text: string): ApiError {

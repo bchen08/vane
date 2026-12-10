@@ -1,5 +1,5 @@
 /**
- * Grove — project types (CLAUDE.md §4.6), pinned as black-box properties.
+ * Vane — project types (CLAUDE.md §4.6), pinned as black-box properties.
  * An app is sketched in screens. A command-line tool, a library, a job, a change to existing code and
  * a coding problem are sketched in uses (commands, calls, steps, places, cases), each with examples and
  * what goes wrong — on a coding problem, what each case should give and the mistake it would catch.
@@ -7,7 +7,7 @@
  * agent all follow it. A coding problem also words the earlier pages its own way; that is pinned at the end.
  */
 import { describe, expect, it } from 'vitest';
-import type { Actor, CardKind, GroveEvent, GroveEventBody, NewCard, ProjectType, Spec, SpecFeature, SpecLine, SpecUse, StageId, TreeState, Wire } from './types';
+import type { Actor, CardKind, VaneEvent, VaneEventBody, NewCard, ProjectType, Spec, SpecFeature, SpecLine, SpecUse, StageId, TreeState, Wire } from './types';
 import { PROJECT_TYPES } from './types';
 import { SAY_IT_ON_THE_LINE, apply, emptyTree, replay, validate } from './reducer';
 import { CHECKS, runChecks } from './checks';
@@ -24,17 +24,17 @@ type Other = Exclude<ProjectType, 'app'>;
 const OTHERS: Other[] = ['cli', 'library', 'data', 'extension', 'problem'];
 
 class Sim {
-  events: GroveEvent[] = [];
+  events: VaneEvent[] = [];
   state: TreeState = emptyTree('p1');
-  do(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  do(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const why = validate(this.state, body, actor);
     if (why !== null) throw new Error(`rejected ${actor} ${body.type}: ${why}`);
     return this.force(body, actor);
   }
   /** Apply without validating — only for what an older record can hold and a new request cannot (a scribe's pencil mark). */
-  force(body: GroveEventBody, actor: Actor = 'student'): GroveEvent {
+  force(body: VaneEventBody, actor: Actor = 'student'): VaneEvent {
     const seq = this.events.length + 1;
-    const e: GroveEvent = {
+    const e: VaneEvent = {
       treeId: 'p1', seq, at: new Date(Date.UTC(2026, 11, 2, 9, 0, seq)).toISOString(), actor, body,
       prev: seq === 1 ? '' : 'h' + (seq - 1), hash: 'h' + seq,
     };
@@ -42,7 +42,7 @@ class Sim {
     this.state = apply(this.state, e);
     return e;
   }
-  why(body: GroveEventBody, actor: Actor = 'student'): string | null {
+  why(body: VaneEventBody, actor: Actor = 'student'): string | null {
     return validate(this.state, body, actor);
   }
   write(id: string, stage: StageId, kind: NewCard['kind'], text: string, extra: Partial<NewCard> = {}): void {
@@ -54,7 +54,7 @@ class Sim {
    * way an old record holds it; it is still pencil, and still never reaches the spec until it is inked.
    */
   pencil(id: string, stage: StageId, kind: NewCard['kind'], text: string, role: 'scribe' | 'skeptic' | 'sketcher' = 'scribe', extra: Partial<NewCard> = {}): void {
-    const body: GroveEventBody = { type: 'card.pencilled', card: { id, stage, kind, text, ...extra }, role };
+    const body: VaneEventBody = { type: 'card.pencilled', card: { id, stage, kind, text, ...extra }, role };
     if (role === 'scribe') this.force(body, 'ai');
     else this.do(body, 'ai');
   }
@@ -513,8 +513,8 @@ for (const project of OTHERS) {
 
       for (const target of ['speckit', 'kiro', 'figma', 'markdown'] as const) {
         const files = exportFiles(target, sim.state, sim.events);
-        expect(Object.keys(files)).toEqual(expect.arrayContaining(['DECISIONS.md', 'grove-provenance.json', 'AGENTS.md']));
-        const prov = JSON.parse(files['grove-provenance.json']) as { project: string; lines: { cardId: string; kind: string; whose: string }[] };
+        expect(Object.keys(files)).toEqual(expect.arrayContaining(['DECISIONS.md', 'vane-provenance.json', 'AGENTS.md']));
+        const prov = JSON.parse(files['vane-provenance.json']) as { project: string; lines: { cardId: string; kind: string; whose: string }[] };
         expect(prov.project).toBe(project);
         expect(prov.lines.find((l) => l.cardId === 'u1')).toMatchObject({ kind: 'use', whose: 'student' });
         expect(prov.lines.find((l) => l.cardId === 'g2')).toMatchObject({ kind: 'guard', whose: 'student' });
@@ -527,7 +527,7 @@ for (const project of OTHERS) {
             if (bad === 'UNDER_PENCIL' && name === 'DECISIONS.md') continue;
             expect(body, `${target}:${name} leaks ${bad}`).not.toContain(bad);
           }
-          if (name === 'DECISIONS.md' || name === 'grove-provenance.json') continue;
+          if (name === 'DECISIONS.md' || name === 'vane-provenance.json') continue;
           expect(body, `${target}:${name}`).not.toContain('CUT_NAME');
           expect(body, `${target}:${name}`).not.toContain('CUT_REASON');
         }
@@ -537,9 +537,9 @@ for (const project of OTHERS) {
     it('the Figma export has no screens to ship: the spec, the decisions, the provenance and a note saying so', () => {
       const sim = sketched();
       const fig = exportFiles('figma', sim.state, sim.events);
-      expect(Object.keys(fig).sort()).toEqual(['AGENTS.md', 'DECISIONS.md', 'grove-figma/README.md', 'grove-figma/SPEC.md', 'grove-provenance.json']);
-      expect(fig['grove-figma/SPEC.md']).toBe(specMarkdown(compileSpec(sim.state)));
-      expect(fig['grove-figma/README.md']).toMatch(/has no screens/);
+      expect(Object.keys(fig).sort()).toEqual(['AGENTS.md', 'DECISIONS.md', 'vane-figma/README.md', 'vane-figma/SPEC.md', 'vane-provenance.json']);
+      expect(fig['vane-figma/SPEC.md']).toBe(specMarkdown(compileSpec(sim.state)));
+      expect(fig['vane-figma/README.md']).toMatch(/has no screens/);
       expect(fig['AGENTS.md']).toMatch(/no screens/);
     });
 
@@ -1031,16 +1031,16 @@ describe('problem — a coding problem, in its own words', () => {
     const sim = solved();
     for (const target of ['speckit', 'kiro', 'figma', 'markdown'] as const) {
       const files = exportFiles(target, sim.state, sim.events);
-      expect(Object.keys(files)).toEqual(expect.arrayContaining(['DECISIONS.md', 'grove-provenance.json', 'AGENTS.md']));
+      expect(Object.keys(files)).toEqual(expect.arrayContaining(['DECISIONS.md', 'vane-provenance.json', 'AGENTS.md']));
       for (const [name, body] of Object.entries(files)) {
         for (const bad of LEAKS) expect(body, `${target}:${name} leaks ${bad}`).not.toContain(bad);
         // the cut branch is named, with its reason, in the decision record alone
-        if (name === 'DECISIONS.md' || name === 'grove-provenance.json') continue;
+        if (name === 'DECISIONS.md' || name === 'vane-provenance.json') continue;
         expect(body, `${target}:${name}`).not.toContain('CUT_NAME');
         expect(body, `${target}:${name}`).not.toContain('CUT_REASON');
       }
       expect(files['DECISIONS.md']).toContain('CUT_REASON too slow on a long list');
-      const prov = JSON.parse(files['grove-provenance.json']) as { project: string; lines: { cardId: string; kind: string }[] };
+      const prov = JSON.parse(files['vane-provenance.json']) as { project: string; lines: { cardId: string; kind: string }[] };
       expect(prov.project).toBe('problem');
       expect(prov.lines.map((l) => l.cardId)).toEqual(specLines(compileSpec(sim.state)).map((l) => l.cardId));
       for (const id of ['p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'gs', 'a2', 't2']) expect(prov.lines.some((l) => l.cardId === id), id).toBe(false);
@@ -1088,7 +1088,7 @@ describe('problem — a coding problem, in its own words', () => {
     const markdown = exportFiles('markdown', sim.state, sim.events);
     expect(markdown['SPEC.md']).toBe(specMarkdown(spec));
     expect(markdown['SPEC.ticked.md']).toBe(specMarkdown(spec, { ticks: true }));
-    expect(exportFiles('figma', sim.state, sim.events)['grove-figma/README.md']).toContain('with its cases under “Cases”');
+    expect(exportFiles('figma', sim.state, sim.events)['vane-figma/README.md']).toContain('with its cases under “Cases”');
 
     // the decision record names each kind of line the way the page does
     const decisions = speckit['DECISIONS.md'];

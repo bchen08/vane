@@ -1,8 +1,8 @@
 /**
- * Grove — the project's own `.env`, read once when a server process starts.
+ * Vane — the project's own `.env`, read once when a server process starts.
  *
  * A server started from a terminal has the shell's environment; one started by a desktop app or a launcher
- * often has not, and then a key exported in a shell profile never reaches it. So the settings Grove reads
+ * often has not, and then a key exported in a shell profile never reaches it. So the settings Vane reads
  * (CLAUDE.md, "Environment") may also be written in a `.env` file beside package.json, one `NAME=value` a line.
  *
  * A value already in the environment wins, as it does everywhere: the file only fills in what is not set
@@ -28,7 +28,7 @@ function read(): Record<string, string> {
     }
     return out;
   } catch (e) {
-    process.stderr.write(`[grove] .env could not be read (${e instanceof Error ? e.message : String(e)}); carrying on without it\n`);
+    process.stderr.write(`[vane] .env could not be read (${e instanceof Error ? e.message : String(e)}); carrying on without it\n`);
     return {};
   }
 }

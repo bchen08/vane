@@ -1,11 +1,11 @@
 /**
- * Grove → the full record: every event, the summary, and a readable RECORD.md for a person.
+ * Vane → the full record: every event, the summary, and a readable RECORD.md for a person.
  * This bundle is the process record (it includes pencil and erased marks as history). It is not a spec.
  * It is also the only export that says how often help was asked for (the ladder, §4.7) and how the
  * defence went (§4.8): those are for the student and the instructor, never for a coding agent.
  */
 import { HELPER } from '../names';
-import type { Assignment, DefenceOutcome, FileMap, GroveEvent, ReadReason, ReadingWords, TreeState } from '../types';
+import type { Assignment, DefenceOutcome, FileMap, VaneEvent, ReadReason, ReadingWords, TreeState } from '../types';
 import { decisions, defenceMarks, defencePlan, flagsFor, moveLabel, sessionsOf, summarize } from '../ledger';
 import { ownWords as studentsWords } from '../reading';
 import { KIND_LABELS, featureWords, kindLabel, projectDef } from '../stages';
@@ -35,7 +35,7 @@ const READ: Record<ReadReason, string> = {
 };
 
 /** `o.read` — why this sheet is on its class's read list (§4.10); null or left out when it is not, or is not handed in. */
-export function recordFiles(s: TreeState, events: GroveEvent[], assignment?: Assignment, o?: { read?: ReadReason | null }): FileMap {
+export function recordFiles(s: TreeState, events: VaneEvent[], assignment?: Assignment, o?: { read?: ReadReason | null }): FileMap {
   const evs = [...(events ?? [])].sort((a, b) => a.seq - b.seq);
   const summary = summarize(s, evs, { voice: 'student' });
   const flags = flagsFor(s, evs, assignment?.settings);
@@ -76,7 +76,7 @@ export function recordFiles(s: TreeState, events: GroveEvent[], assignment?: Ass
     ...(pasted > 0 ? [`- Long marks that arrived in one piece: ${pasted} (pasted text counts the same as typed text)`] : []),
     `- Submitted: ${s.submitted ? s.submitted.at : 'not yet'}`,
     ...(read ? [`- To be read closely: yes — ${READ[read]}`] : []),
-    `- Help from outside Grove, in the student's words at hand-in: ${s.submitted?.note?.trim() ? `“${line(s.submitted.note)}”` : 'nothing was written'} (Grove records only its own agent; this line is never scored)`, '',
+    `- Help from outside Vane, in the student's words at hand-in: ${s.submitted?.note?.trim() ? `“${line(s.submitted.note)}”` : 'nothing was written'} (Vane records only its own agent; this line is never scored)`, '',
   );
 
   // The sentences the agent is never allowed to draft, exactly as written, in the order they were written.

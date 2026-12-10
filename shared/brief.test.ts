@@ -1,5 +1,5 @@
 /**
- * Grove — how a brief is laid out on the sheet (CLAUDE.md §8, "The brief"): a short one is a box on the page;
+ * Vane — how a brief is laid out on the sheet (CLAUDE.md §8, "The brief"): a short one is a box on the page;
  * one in several parts, or a wordy one, is also offered as a pane beside the page. The rule is a pure function
  * of the brief's text, pinned here against the four briefs the demo course is seeded with.
  */

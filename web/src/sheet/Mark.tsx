@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Card, ProjectType, TreeState } from '../../../shared/types';
-import { useGrove } from '../lib/store';
+import { useVane } from '../lib/store';
 import { Tick } from '../ui/Tick';
 import { HoldToInk } from '../ui/HoldToInk';
 import { OneLine } from '../ui/Pop';
@@ -130,9 +130,9 @@ function Editor(p: { initial: string; voice: 'ink' | 'pencil'; textClass?: strin
  */
 export function Mark(p: { card: Card; depth?: number; readOnly?: boolean; project?: ProjectType; textClass?: string; lead?: string }) {
   const { card, depth = 0, project, textClass, lead } = p;
-  const ink = useGrove((s) => s.ink);
-  const erase = useGrove((s) => s.erase);
-  const edit = useGrove((s) => s.edit);
+  const ink = useVane((s) => s.ink);
+  const erase = useVane((s) => s.erase);
+  const edit = useVane((s) => s.edit);
   const [editing, setEditing] = useState(false);
   const [striking, setStriking] = useState(false);
   const [leaving, setLeaving] = useState(false);

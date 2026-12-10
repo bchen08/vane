@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Route, Routes, useNavigate } from 'react-router-dom';
-import { useGrove } from './lib/store';
+import { useVane } from './lib/store';
 import { ApiError } from './lib/api';
 import { Boundary, DeskNote } from './ui/Boundary';
 import StudentPage from './sheet/StudentPage';
@@ -14,7 +14,7 @@ const SettingsPage = lazy(() => import('./instructor/SettingsPage'));
 
 function Home() {
   const navigate = useNavigate();
-  const loadMe = useGrove((s) => s.loadMe);
+  const loadMe = useVane((s) => s.loadMe);
   const [note, setNote] = useState<'waiting' | 'signed-out' | 'no-tree' | string>('waiting');
 
   useEffect(() => {
@@ -31,13 +31,13 @@ function Home() {
     return () => { alive = false; };
   }, [loadMe, navigate]);
 
-  if (note === 'waiting') return <DeskNote><p className="desk-note-line">Opening Grove…</p></DeskNote>;
+  if (note === 'waiting') return <DeskNote><p className="desk-note-line">Opening Vane…</p></DeskNote>;
   return (
     <DeskNote>
-      <p className="wordmark">Grove</p>
+      <p className="wordmark">Vane</p>
       <p className="desk-note-line">
-        {note === 'signed-out' ? 'Grove opens from your course.'
-          : note === 'no-tree' ? 'Grove opens from an assignment in your course.'
+        {note === 'signed-out' ? 'Vane opens from your course.'
+          : note === 'no-tree' ? 'Vane opens from an assignment in your course.'
           : note}
       </p>
       <p><a className="btn btn--primary" href="/lms">Go to Schoolhouse (local LMS)</a></p>
@@ -56,7 +56,7 @@ function NotFound() {
 
 export default function App() {
   return (
-    <Boundary what="Grove">
+    <Boundary what="Vane">
       <Suspense fallback={<DeskNote><p className="desk-note-line">Opening…</p></DeskNote>}>
         <Routes>
           <Route path="/" element={<Home />} />
