@@ -1,0 +1,123 @@
+/*
+ * The left rail: the stepper and the tree — the map, with no forms — and the tree at miniature size.
+ * Tokens (styles/tokens.css) and primitives (styles/ui.css) only. Accent is the living line, bark is any
+ * other living branch, the cut colour is a cut. Nothing else has colour.
+ */
+
+/* ───────────── the drawing ───────────── */
+.tree-drawing, .mini-tree { display: block; max-width: 100%; overflow: visible; }
+.tree-drawing text { user-select: none; -webkit-user-select: none; }
+
+/* six rungs, one per stage */
+.t-rung-line { fill: none; stroke: var(--border); stroke-width: 1; }
+.t-rung-num { font-family: var(--font-mono); font-size: var(--size-label); fill: var(--ink-faint); }
+.t-rung.is-at .t-rung-line { stroke: var(--border-strong); }
+.t-rung.is-at .t-rung-num { fill: var(--accent-strong); font-weight: 500; }
+.t-rung-hit { fill: transparent; }
+.t-rung-button { cursor: pointer; outline: none; }
+.t-rung-button:hover .t-rung-hit { fill: var(--surface-3); }
+.t-rung-button:hover .t-rung-num { fill: var(--ink); }
+.t-rung-button:focus-visible .t-rung-hit { stroke: var(--accent); stroke-width: 2; }
+
+/* branches */
+.t-branch { outline: none; }
+.t-branch.is-clickable { cursor: pointer; }
+.t-stroke { fill: none; stroke: var(--bark); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.t-branch.is-line > .t-stroke { stroke: var(--accent); }
+.t-branch.is-cut > .t-stroke { stroke: var(--cut); stroke-dasharray: 3 5; }
+
+/* the branch being read sits on a soft band; hovering one you could turn to shows the same band, fainter */
+.t-halo {
+  fill: none; stroke: var(--accent-soft); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0; transition: opacity var(--fast) var(--ease);
+}
+.t-branch.is-side > .t-halo { stroke: var(--surface-3); }
+.t-branch.is-cut > .t-halo { stroke: var(--cut-soft); stroke-width: 12; }
+.t-branch.is-clickable:hover > .t-halo { opacity: 0.6; }
+.t-branch.is-selected > .t-halo, .t-branch.is-selected.is-clickable:hover > .t-halo { opacity: 1; }
+
+/* focus: a ring that follows the branch */
+.t-focus, .t-focus-gap { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.t-focus { stroke: var(--accent); stroke-width: 10; }
+.t-focus-gap { stroke: var(--surface); stroke-width: 6; }
+.t-branch:focus-visible > .t-focus, .t-branch:focus-visible > .t-focus-gap { opacity: 1; }
+.t-hit { fill: none; stroke: transparent; stroke-width: 16; stroke-linecap: round; pointer-events: stroke; }
+.is-compact .t-hit { stroke-width: 12; }
+
+/* a dot where the branch holds ink on a stage; a ring where a living branch ends; a bar where one was cut */
+.t-dot { fill: var(--bark); stroke: var(--surface); stroke-width: 1.5; }
+.t-branch.is-line > .t-dot { fill: var(--accent); }
+.t-branch.is-cut > .t-dot { fill: var(--cut); }
+.t-end { fill: var(--surface); stroke: var(--bark); stroke-width: 2; }
+.t-branch.is-line > .t-end { stroke: var(--accent); }
+.t-cutbar { fill: none; stroke: var(--cut); stroke-width: 2; stroke-linecap: round; }
+
+.t-label { font-size: var(--size-label); }
+.t-label--name { fill: var(--ink-soft); }
+.t-label--cut { fill: var(--cut); }
+.t-branch.is-selected > .t-label { font-weight: 600; }
+.t-branch.is-selected > .t-cutbar { stroke-width: 3; }
+
+/* ───────────── at miniature size (the roster) ───────────── */
+.mini-tree { flex: none; }
+.mini-tree .t-stroke { stroke-width: 1.5; }
+.mini-tree .t-branch.is-cut > .t-stroke { stroke-dasharray: 1.5 3.5; }
+.mini-tree .t-cutbar { stroke-width: 1.5; }
+.t-tip { fill: var(--bark); }
+.t-branch.is-line > .t-tip { fill: var(--accent); }
+.t-ground { fill: none; stroke: var(--border-strong); stroke-width: 1; stroke-linecap: round; }
+
+/* ───────────── the rail ───────────── */
+.tree-rail { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; padding: var(--space-4) var(--space-3); color: var(--ink); }
+
+/* the six stages */
+.stepper-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.step {
+  display: flex; align-items: center; gap: var(--space-2);
+  width: 100%; min-height: 34px; padding: 0 var(--space-2);
+  font-size: var(--size-small); text-align: left; color: var(--ink-soft);
+  border-radius: var(--radius);
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.step:hover { background: var(--surface-3); color: var(--ink); }
+.step-num {
+  display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px;
+  font-size: var(--size-label); line-height: 1; color: var(--ink-faint);
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 50%;
+}
+.step-name { flex: 1 1 auto; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step-checks { flex: none; display: inline-flex; align-items: center; font-size: var(--size-label); color: var(--ink-faint); }
+.step-checks--given { color: var(--print-soft); }
+.step.is-done .step-num { color: var(--accent-strong); border-color: var(--accent); }
+.step.is-done .step-checks { color: var(--accent-strong); }
+.step.is-current { color: var(--accent-strong); background: var(--accent-soft); }
+.step.is-current .step-name { font-weight: 600; }
+.step.is-current .step-num { color: var(--surface); background: var(--accent); border-color: var(--accent); }
+.step.is-current .step-checks { color: var(--accent-strong); }
+
+/* the tree: the drawing, and under it the name of the way you are on (when there is more than one) */
+.tree-rail-tree { min-width: 0; }
+.tree-rail-fold { display: none; }
+/* the svg is laid over its box, so a wide drawing never props the rail open */
+.tree-rail-drawing { position: relative; width: 100%; }
+.tree-rail-drawing > svg { position: absolute; left: 0; top: 0; }
+.tree-on {
+  margin-top: var(--space-2); padding: 0 var(--space-2);
+  font-size: var(--size-small); font-weight: 600; color: var(--accent-strong); overflow-wrap: anywhere;
+}
+.tree-on.is-cut { color: var(--cut); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* a narrow window: the rail lies across the top — the stepper wraps, the tree folds away behind a button */
+@media (max-width: 760px) {
+  .tree-rail { gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+  .stepper { display: flex; align-items: flex-start; gap: var(--space-1); }
+  .stepper-list { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); }
+  .stepper-list > li { min-width: 0; }
+  .tree-rail-fold { display: inline-grid; flex: none; margin-top: 3px; }
+  .tree-rail-fold[aria-expanded='true'] { color: var(--accent-strong); background: var(--accent-soft); }
+  .tree-rail[data-tree='folded'] .tree-rail-tree { display: none; }
+  .tree-rail-tree { max-width: 320px; }
+}
+@media (max-width: 520px) {
+  .stepper-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

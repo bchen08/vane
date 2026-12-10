@@ -1,0 +1,262 @@
+/*
+ * Instructor pages — the roster, the process view and "Your record" (CLAUDE.md §8, "Instructor pages").
+ * Everything is built from the primitives in styles/ui.css (.bar, .page, .stat, .table, .panel, .tabs,
+ * .btn, .icon-btn, .field, .tag, .chip, .seg, .note, .pop, .meter); what is here is layout and the few
+ * things those do not cover. Tokens only. Prefixes: ins- shared · ro- the roster · pv- the process view.
+ */
+
+.ins { min-height: 100%; }
+
+/* whose a decision was: a dot in the meter's colour */
+.ins-whose { display: inline-flex; align-items: center; }
+.ins-dot { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.ins-dot--reworded { background: var(--pencil-soft); }
+.ins-dot--ai { background: var(--tick); }
+.ins-dot--given { background: var(--print-faint); }
+
+/* a popover under its button */
+.ins-pop { position: relative; display: inline-flex; }
+.ins-pop-box { top: calc(100% + var(--space-1)); width: max-content; }
+.ins-pop-box--right { right: 0; }
+.ins-pop-box--left { left: 0; }
+
+/* the bar: links stay on one line; the title gives way first (it already ends in an ellipsis) */
+.ins-bar-nav { flex: none; }
+.ins-bar-quiet { font-weight: 400; color: var(--ink-faint); }
+.ins .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.ins .icon-btn:disabled:hover { background: none; color: var(--ink-faint); }
+.ins .seg > button:disabled { cursor: progress; }
+
+@media (max-width: 760px) {
+  .ins .bar { gap: var(--space-2); padding: 0 var(--space-3); }
+  .ins .bar-link { padding: 0 var(--space-2); }
+}
+
+/* ───────────────────────── the roster ───────────────────────── */
+.ro-of { color: var(--ink-faint); }
+.ro-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 var(--space-2); }
+.ro-help { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0 var(--space-1); font-size: var(--size-small); }
+.ro-help > div { display: flex; align-items: baseline; gap: var(--space-2); }
+.ro-help dt { color: var(--ink-faint); }
+.ro-help dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.ro-sort { width: auto; }
+
+.ro-panel { overflow: hidden; }
+.ro-scroll { position: relative; overflow-x: auto; }
+.ro-table { min-width: 820px; }
+.ro-table th:first-child, .ro-table td:first-child { padding-left: var(--space-4); }
+.ro-table th:last-child, .ro-table td:last-child { padding-right: var(--space-4); }
+.ro-table td { padding-block: var(--space-2); }
+.ro-table td.ro-tree { padding-block: var(--space-1); }
+.ro-name { font-weight: 600; color: var(--ink); }
+.ro-nowrap, .ro-table .tag { white-space: nowrap; }
+.ro-sub { display: block; max-width: 30ch; overflow: hidden; font-size: var(--size-label); white-space: nowrap; text-overflow: ellipsis; }
+.ro-dec { width: 140px; }
+.ro-status { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
+/* on the read list: one neutral mark, the same whether a flag or the draw put the sheet there */
+.ro-read { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-soft); background: transparent; box-shadow: inset 0 0 0 1px var(--border-strong); }
+.ro-bare { margin-top: var(--space-2); padding: 0 var(--space-1); }
+.ro-bare .label { margin-right: var(--space-2); }
+
+/* which checks the class is stuck on: a label, a thin bar, a number */
+.ro-stuck { margin-top: var(--space-5); }
+.ro-stuck > .label { display: block; margin: 0 var(--space-1) var(--space-2); }
+.ro-stuck ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.ro-stuck li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); align-items: center;
+  padding: var(--space-3) var(--space-4); font-size: var(--size-small);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+.ro-stuck-what { grid-column: 1 / -1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ro-stuck-bar { display: block; height: 4px; overflow: hidden; background: var(--surface-3); border-radius: 2px; }
+.ro-stuck-bar i { display: block; height: 100%; background: var(--bark); border-radius: 2px; }
+
+/* the pilot slip, in its popover */
+.ro-slip { display: flex; flex-direction: column; gap: var(--space-3); width: 300px; }
+.ro-q { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.ro-slip-done { display: flex; align-items: center; gap: var(--space-2); color: var(--accent-strong); }
+
+/* ───────────────────────── the process view ───────────────────────── */
+/* One screen: the head, then two panels that fill what is left and scroll inside themselves. */
+.pv-wrap {
+  display: flex; flex-direction: column; gap: var(--space-3);
+  max-width: 1560px; height: calc(100vh - var(--bar-height)); min-height: 560px;
+  margin: 0 auto; padding: var(--space-3) var(--space-4) var(--space-4);
+}
+.pv-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: 34px; }
+.pv-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); min-width: 0; }
+.pv-who .tag { align-self: center; }
+.pv-title { font-size: var(--size-body); }
+.pv-inline-note { padding-block: var(--space-1); }
+.pv-cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 36%, 520px); gap: var(--space-4); }
+.pv-cols > .panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin-top: 0; overflow: hidden; }
+
+/* left: the student's page */
+.pv-stages, .pv-tabs { flex: none; padding: 0 var(--space-4); overflow-x: auto; }
+.pv-stages .tab, .pv-tabs .tab { display: inline-flex; align-items: center; gap: var(--space-1); padding-block: var(--space-3); white-space: nowrap; }
+.pv-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 158px minmax(0, 1fr); }
+.pv-tree { padding: var(--space-3) var(--space-1); border-right: 1px solid var(--border); overflow: hidden; }
+.pv-scroll { position: relative; min-width: 0; min-height: 0; overflow: auto; }
+.pv-cutnote { padding: var(--space-3) var(--space-4) 0; }
+/* the page itself: SheetView brings its own gutter and white ground; this only frames it */
+.pv-sheet { max-width: var(--sheet-width); min-height: 100%; }
+
+/* the replay: four buttons, a line through the record with the six pages and the sittings marked on it, a count */
+.pv-replay { flex: none; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-4) var(--space-3); border-top: 1px solid var(--border); }
+.pv-ctl { display: flex; align-items: flex-start; gap: var(--space-1); }
+.pv-play { color: var(--accent); }
+.pv-scrub { position: relative; flex: 1 1 auto; min-width: 80px; margin: 6px var(--space-3) 0; padding-bottom: 18px; }
+.pv-range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 16px; margin: 0; background: transparent; cursor: pointer; }
+.pv-range::-webkit-slider-runnable-track { height: 4px; background: var(--surface-3); border-radius: 2px; }
+.pv-range::-moz-range-track { height: 4px; background: var(--surface-3); border-radius: 2px; }
+.pv-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); }
+.pv-range::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); }
+.pv-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pv-ticks { position: absolute; left: 8px; right: 8px; top: 0; bottom: 0; pointer-events: none; }
+.pv-gate { position: absolute; top: 15px; width: 1px; height: 5px; background: var(--border-strong); }
+.pv-gate span { position: absolute; top: 6px; left: 0; transform: translateX(-50%); font-size: var(--size-label); font-style: normal; line-height: 1; color: var(--ink-faint); }
+.pv-break { position: absolute; top: 2px; width: 0; height: 12px; border-left: 1px dashed var(--pencil-soft); }
+.pv-count { flex: none; margin-top: 5px; white-space: nowrap; }
+.pv-now { min-height: calc(var(--size-small) * var(--leading)); overflow: hidden; color: var(--ink-soft); white-space: nowrap; text-overflow: ellipsis; }
+.pv-now .num { margin-right: var(--space-2); }
+
+/* right: one tab at a time, the grade pinned beneath */
+.pv-badge {
+  display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px;
+  font-size: 0.6875rem; line-height: 1; color: var(--ink-soft); background: var(--surface-3); border-radius: 8px;
+}
+.pv-pane { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.pv-pane .label { display: block; }
+.pv-pane-head {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-2) var(--space-4); background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.pv-row-sub { display: block; margin-top: 2px; font-size: var(--size-label); color: var(--ink-faint); }
+
+/* summary — the reading: five rows, the same on every sheet, in one order (§4.10) */
+.pv-read { display: flex; flex-direction: column; }
+.pv-r { padding: var(--space-3) var(--space-4) var(--space-4); }
+.pv-r + .pv-r { border-top: 1px solid var(--border); }
+.pv-r > .label, .pv-r-head { margin-bottom: var(--space-2); }
+.pv-r-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.pv-r-head > .label { margin-bottom: 0; }
+.pv-pane button.pv-r-open { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pv-r-open:hover { color: var(--accent-strong); }
+.pv-r-checks { display: flex; align-items: baseline; gap: var(--space-4); }
+.pv-r-num { flex: none; font-size: var(--size-title); font-weight: 500; line-height: 1.2; color: var(--ink); }
+.pv-unmet { flex: 1 1 auto; min-width: 0; list-style: none; margin: 0; padding: 0; font-size: var(--size-small); color: var(--ink-soft); }
+.pv-unmet li { padding-left: 19px; text-indent: -19px; }
+.pv-unmet li + li { margin-top: 2px; }
+.pv-unmet svg { vertical-align: -2px; margin-right: 2px; color: var(--border-strong); }
+/* the student's own sentences: the largest words on the pane after the heading, because they are read first */
+.pv-words { list-style: none; margin: 0 calc(-1 * var(--space-4)); padding: 0; }
+.pv-words li.is-here { background: var(--accent-faint); }
+.pv-word { display: block; width: 100%; padding: var(--space-2) var(--space-4); text-align: left; color: var(--ink); overflow-wrap: anywhere; }
+.pv-word:hover { background: var(--surface-2); }
+.pv-word:focus-visible { outline-offset: -2px; }
+.pv-word-text { display: block; font-size: var(--size-body); line-height: 1.45; }
+.pv-word-text.quiet { color: var(--ink-faint); }
+.pv-closely { background: transparent; box-shadow: inset 0 0 0 1px var(--border-strong); }
+.pv-more { margin-top: var(--space-3); margin-bottom: var(--space-2); }
+/* what on the record raised a question: a fact, in the quiet voice — never a colour of alarm */
+.pv-fact { padding-left: var(--space-2); color: var(--ink-faint); border-left: 2px solid var(--border-strong); }
+.pv-sentence { font-size: var(--size-body); line-height: 1.5; }
+.pv-r .pv-meter { margin-top: var(--space-3); }
+.pv-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); list-style: none; margin: var(--space-2) 0 0; padding: 0; font-size: var(--size-small); color: var(--ink-soft); }
+.pv-key li { display: inline-flex; align-items: center; gap: 6px; }
+.pv-key .num { color: var(--ink); }
+.pv-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.pv-chips .chip .num { font-size: var(--size-label); opacity: 0.8; }
+.pv-chips .chip[aria-expanded='true'] { box-shadow: 0 0 0 1px currentColor; }
+.pv-flag-list { list-style: none; margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); font-size: var(--size-small); color: var(--ink-soft); background: var(--surface-2); border-radius: var(--radius); }
+.pv-flag-list li + li { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.pv-nums { display: flex; flex-wrap: wrap; gap: 1px; margin: 0; overflow: hidden; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); }
+.pv-num { flex: 1 1 0; min-width: 0; padding: var(--space-2) var(--space-3); background: var(--surface); }
+.pv-num dt { font-size: var(--size-label); color: var(--ink-faint); white-space: nowrap; }
+.pv-num dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--size-head); color: var(--ink); }
+.pv-said { color: var(--ink); overflow-wrap: anywhere; }
+.pv-r > .pv-said { font-size: var(--size-body); line-height: 1.45; }
+
+/* the foot of the ledger: the notes, and what the agent was asked for */
+.pv-foot { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-top: 1px solid var(--border); }
+
+/* ledger: a dot, the decision, where it was made, when */
+.pv-ledger, .pv-rubric ul { list-style: none; margin: 0; padding: 0; }
+.pv-ledger li + li { border-top: 1px solid var(--border); }
+.pv-ledger li.is-here { background: var(--accent-faint); }
+.pv-row {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: baseline;
+  width: 100%; padding: var(--space-2) var(--space-4); font-size: var(--size-small); line-height: var(--leading); text-align: left; color: var(--ink);
+}
+.pv-row:hover { background: var(--surface-2); }
+.pv-row:focus-visible { outline-offset: -2px; }
+.pv-row .ins-whose { align-self: start; margin-top: 6px; }
+.pv-row-main { min-width: 0; overflow-wrap: anywhere; }
+.pv-row-cut { color: var(--cut); text-decoration: line-through; }
+.pv-row-tag { max-width: 11rem; font-size: var(--size-label); color: var(--ink-faint); text-align: right; }
+.pv-row-at { font-size: var(--size-label); color: var(--ink-faint); }
+
+/* rubric: the toggle, the label, the points */
+.pv-rub-stage { padding: var(--space-2) var(--space-4); font-size: var(--size-label); font-weight: 500; color: var(--ink-faint); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.pv-rubric section + section .pv-rub-stage { border-top: 1px solid var(--border); }
+.pv-rub-stage .num { margin-right: var(--space-1); }
+.pv-check { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: var(--space-3); align-items: start; padding: var(--space-2) var(--space-4); font-size: var(--size-small); }
+.pv-check + .pv-check { border-top: 1px solid var(--border); }
+.pv-check-box { display: grid; place-items: center; width: 18px; height: calc(var(--size-small) * var(--leading)); color: var(--border-strong); }
+.pv-check-box.is-met { color: var(--accent); }
+.pv-check-box input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.pv-check-label { min-width: 0; }
+.pv-check-label .tag { margin-left: var(--space-2); }
+.pv-check-pts { white-space: nowrap; }
+.pv-check--given { color: var(--print-soft); background: var(--surface-2); }
+.pv-check--given .pv-check-box { color: var(--print-soft); }
+.pv-ovnote { margin-top: var(--space-1); }
+
+/* defence */
+.pv-defence { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.pv-dpoints { display: flex; align-items: center; gap: var(--space-2); }
+.pv-dpoints .field--num { width: 4.25rem; }
+.pv-prompts { margin: 0; padding-left: 1.4em; font-size: var(--size-small); }
+.pv-prompts--plain { list-style: none; padding-left: 0; }
+.pv-prompt { padding: var(--space-1) 0 var(--space-3); }
+.pv-prompt + .pv-prompt { padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.pv-prompt > * + * { margin-top: var(--space-2); }
+.pv-prompt-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.pv-prompt .field { flex: 1 1 auto; min-width: 0; }
+.pv-mark { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.pv-mark-note { color: var(--ink-soft); }
+
+/* the grade, pinned beneath: the total, the timer, a word, Send */
+.pv-grade { flex: none; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--surface); border-top: 1px solid var(--border); }
+.pv-grade-row { display: flex; align-items: center; gap: var(--space-3); }
+.pv-total { font-size: var(--size-head); font-weight: 500; white-space: nowrap; }
+.pv-timer { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+textarea.pv-comment { flex: 1 1 auto; min-width: 0; resize: none; overflow: hidden; }
+.pv-sent { display: flex; align-items: center; gap: var(--space-2); color: var(--accent-strong); }
+.pv-sent--held { color: var(--cut); }
+
+@media (max-width: 1100px) {
+  .pv-wrap { height: auto; min-height: 0; }
+  .pv-cols { grid-template-columns: minmax(0, 1fr); }
+  .pv-cols > .panel { overflow: visible; }
+  .pv-left { overflow: hidden; }
+  .pv-scroll { max-height: 70vh; }
+  .pv-pane { overflow: visible; }
+  .pv-pane-head { top: var(--bar-height); }
+  .pv-tabs { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .pv-grade { position: sticky; bottom: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+}
+@media (max-width: 760px) {
+  .pv-wrap { padding-inline: var(--space-2); }
+  .pv-body { grid-template-columns: minmax(0, 1fr); }
+  .pv-tree { display: none; }
+  .pv-ctl { flex-wrap: wrap; }
+  .pv-scrub { order: 3; flex-basis: 100%; margin-inline: var(--space-2); }
+  .pv-count { margin-left: auto; }
+  .pv-num { flex-basis: 40%; }
+  .pv-row { grid-template-columns: 8px minmax(0, 1fr) auto; }
+  .pv-row-tag { display: none; }
+  .pv-grade-row { flex-wrap: wrap; }
+  .pv-comment { order: 3; flex-basis: 100%; }
+}

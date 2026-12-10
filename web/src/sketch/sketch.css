@@ -1,0 +1,109 @@
+/*
+ * Sketch — screens as low-fidelity wireframes, and (on projects without screens) uses as rows on the page.
+ * Dashed and grey while the pencil's, solid once the student's. Tokens (styles/tokens.css) and
+ * primitives (styles/ui.css) only.
+ */
+
+/* ───────────── WireSketch ───────────── */
+.wire { flex: none; margin: 0; }
+.wire-stage { position: relative; }
+.wire-svg { display: block; overflow: visible; }
+.wire-svg text { font-family: var(--font-ui); user-select: none; -webkit-user-select: none; }
+
+/* ink tone: solid */
+.w-frame { fill: var(--surface); stroke: var(--ink-faint); stroke-width: 1.5; }
+.w-box { fill: none; stroke: var(--ink-faint); stroke-width: 1; }
+.w-box.w-fill { fill: var(--surface-3); }
+.w-line { fill: none; stroke: var(--border-strong); stroke-width: 1; }
+.w-strong { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; }
+.w-bar { fill: var(--border-strong); }
+.w-knob { fill: var(--ink-faint); }
+.w-text { fill: var(--ink); }
+.w-text--quiet { fill: var(--ink-faint); }
+.w-empty { fill: none; stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 4; }
+
+/* pencil tone: dashed, grey, italic */
+.wire[data-tone='pencil'] .w-frame { stroke: var(--pencil-soft); stroke-dasharray: 6 4; }
+.wire[data-tone='pencil'] .w-box,
+.wire[data-tone='pencil'] .w-line,
+.wire[data-tone='pencil'] .w-strong,
+.wire[data-tone='pencil'] .w-empty { stroke: var(--pencil-soft); stroke-dasharray: 4 3; }
+.wire[data-tone='pencil'] .w-box.w-fill { fill: none; }
+.wire[data-tone='pencil'] .w-bar { fill: var(--pencil-faint); }
+.wire[data-tone='pencil'] .w-knob { fill: var(--pencil-soft); }
+.wire[data-tone='pencil'] .w-text { fill: var(--pencil); font-style: italic; }
+
+.wire-name { margin-top: var(--space-2); font-size: var(--size-small); text-align: center; color: var(--ink-soft); overflow-wrap: anywhere; }
+.wire[data-tone='pencil'] .wire-name { color: var(--pencil); font-style: italic; }
+
+/* the editor: each part of the stack is a hit area over the drawing */
+.wire-row { position: absolute; border-radius: var(--radius-sm); }
+.wire-row:hover { outline: 1px dashed var(--border-strong); }
+.wire-row:focus-within { outline: 1px solid var(--accent); }
+.wire-row-edit { position: absolute; inset: 0; width: 100%; height: 100%; cursor: text; border-radius: var(--radius-sm); }
+.wire-row-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.wire-row-tools {
+  position: absolute; right: 2px; top: 50%; z-index: 2; transform: translateY(-50%);
+  display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease);
+}
+.wire-row:hover .wire-row-tools, .wire-row:focus-within .wire-row-tools { opacity: 1; pointer-events: auto; }
+.wire-row-tools .icon-btn { width: 22px; height: 22px; }
+.wire-row-tools .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.wire-row-tools .icon-btn:disabled:hover { background: none; color: var(--ink-faint); }
+.wire-row-tools .icon-btn:focus-visible { outline-offset: -2px; }
+.wire-row-remove:hover { color: var(--cut); background: var(--cut-soft); }
+.wire-row-input { position: absolute; left: 3px; top: 50%; z-index: 3; width: calc(100% - 6px); transform: translateY(-50%); }
+
+.wire-tray { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.pop.wire-parts { min-width: 0; padding: 0; }
+
+/* ───────────── where someone starts, and what is covered (screens and uses) ───────────── */
+.start-flag { flex: none; }
+.start-flag.is-on, .start-flag.is-on:hover { color: var(--accent-strong); background: var(--accent-soft); }
+.start-flag--set { display: inline-grid; place-items: center; width: 28px; height: 28px; color: var(--accent-strong); }
+.start-flag--set.is-pencil { color: var(--pencil); }
+
+.covers { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); min-width: 0; max-width: 100%; margin: 0; padding: 0; list-style: none; }
+.covers-item { display: inline-flex; min-width: 0; max-width: 100%; }
+.cover { min-width: 0; max-width: 100%; }
+.cover > svg { flex: none; }
+.cover-text { line-height: var(--leading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.covers-add { flex: none; color: var(--ink-soft); }
+.btn.covers-add { margin-left: -6px; }
+/* the list of features to tick: whole sentences, so the rows wrap */
+.pop.covers-pop { min-width: 0; width: max-content; max-width: min(360px, calc(100vw - 16px)); padding: 0; }
+.covers-pop .menu > button { height: auto; min-height: 30px; padding-block: 5px; align-items: flex-start; white-space: normal; line-height: 1.4; }
+.covers-tick { flex: none; display: inline-grid; place-items: center; width: 14px; height: 20px; color: var(--accent-strong); }
+
+/* ───────────── ScreenMark ───────────── */
+.screen-mark { position: relative; padding-bottom: var(--space-3); }
+.screen-mark-name {
+  display: block; max-width: 60ch; margin: 0; text-align: left;
+  font-size: var(--size-body); font-weight: 600; line-height: var(--leading); color: var(--ink); overflow-wrap: anywhere;
+}
+button.screen-mark-name { cursor: text; border-radius: var(--radius-sm); }
+button.screen-mark-name:hover { background: var(--surface-2); }
+.screen-mark-name-input { max-width: 28rem; font-weight: 600; }
+.screen-mark[data-voice='pencil'] .screen-mark-name {
+  font-weight: 500; font-style: italic; color: var(--pencil);
+  text-decoration: underline dashed var(--pencil-soft); text-decoration-thickness: 1px; text-underline-offset: 0.3em;
+}
+
+.screen-mark-row { align-items: center; }
+.screen-mark-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4) var(--space-5); margin-top: var(--space-2); }
+/* room for the editor's focus rings inside the scroll box */
+.screen-mark-sketch { flex: none; max-width: 100%; margin: -3px; padding: 3px; overflow-x: auto; }
+.screen-mark-notes { display: flex; flex: 1 1 12rem; flex-direction: column; align-items: flex-start; gap: var(--space-3); min-width: 11rem; max-width: 24rem; }
+.screen-mark-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+
+/* rubbed out (seen in replay): faded and struck */
+.screen-mark[data-state='erased'] { opacity: 0.6; }
+.screen-mark[data-state='erased'] .screen-mark-name { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* ───────────── UseMark (projects without screens) ───────────── */
+/* A command, call, step, place or case is a row like any other mark; this is only what sits beneath it:
+   a flag where someone starts, and the features it covers. */
+.use-mark { position: relative; }
+.use-notes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); max-width: 36rem; margin: 2px 0 var(--space-1); }
+.use-notes .start-flag { margin-left: -6px; }

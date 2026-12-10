@@ -1,0 +1,198 @@
+/*
+ * The hand-off block on page six, and the spec page (CLAUDE.md §8).
+ * Built from the primitives in styles/ui.css (.btn .icon-btn .tag .field .menu .pop .note .bar); what is
+ * here is only the layout those do not give. One sans face; mono for what an agent is literally given
+ * (files, addresses), for hashes and for numbers. Tokens only.
+ */
+
+/* ───────────────────────── the hand-off block ─────────────────────────
+   One block after the marks: no panels, no boxes. A hairline above it; its parts are set apart by space. */
+.ho {
+  display: flex; flex-direction: column; gap: var(--space-5); min-width: 0;
+  margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--border);
+}
+.ho > .note { margin-top: calc(-1 * var(--space-3)); }
+
+/* popovers hang off the control that opens them */
+.ho-anchor { position: relative; display: inline-flex; }
+.ho-pop { top: calc(100% + var(--space-1)); left: 0; }
+.ho-pop--up { top: auto; bottom: calc(100% + var(--space-1)); }
+.ho-pop--right { left: auto; right: 0; }
+/* the button that has its popover open */
+.ho-anchor > .btn:not(.btn--primary)[aria-expanded='true'], .ho-acts > .btn:not(.btn--primary)[aria-expanded='true'] { background: var(--surface-3); }
+.ho-pop--menu { min-width: 0; padding: 0; }
+.ho-pop--menu .menu > a { white-space: nowrap; }
+.ho-pop--menu .menu > a:focus-visible { outline-offset: -2px; }
+.ho-menu-last { position: relative; margin-top: calc(var(--space-2) + 1px); }
+.ho-menu-last::before { content: ''; position: absolute; left: 0; right: 0; top: calc(-1 * var(--space-1) - 1px); height: 1px; background: var(--border); }
+
+/* 1 — a coding agent reads it */
+.ho-acts { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ho-status { margin-left: var(--space-2); font-size: var(--size-small); color: var(--ink-faint); }
+.ho-status:empty { display: none; }
+.ho .btn[aria-disabled='true']:hover, .ho .btn[aria-disabled='true']:active { background: var(--surface); }
+.ho [aria-busy='true'] { animation: ho-reading 1.8s var(--ease) infinite; }
+@keyframes ho-reading {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.8; }
+}
+
+/* what a real coding agent is given: as wide as the block, so nothing set in mono is cramped */
+.ho-pop--wide { right: 0; max-width: none; }
+.ho-slip { display: flex; flex-direction: column; gap: var(--space-3); }
+.ho-block { min-width: 0; }
+.ho-block-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ho-block-name { margin: 0; font-family: var(--font-mono); font-size: var(--size-label); color: var(--ink-soft); }
+.ho-code {
+  margin: 0; padding: var(--space-2) var(--space-3); max-height: 27em; overflow: auto;
+  white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
+  font-family: var(--font-mono); font-size: var(--size-label); line-height: 1.6; color: var(--ink-soft);
+  background: var(--surface-2); border-radius: var(--radius);
+}
+.ho-code:focus-visible { outline-offset: -2px; }
+.ho-urls { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
+.ho-url { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr) auto; column-gap: var(--space-1); align-items: center; }
+.ho-url .ho-code { padding: var(--space-1) var(--space-2); white-space: nowrap; overflow-wrap: normal; }   /* an address stays in one piece; it scrolls where it cannot fit */
+.ho-copy.is-ok { color: var(--accent); }
+.ho-copy.is-no { color: var(--cut); }
+
+/* a small heading for a part of the block, with one fact beside it */
+.ho-part { min-width: 0; }
+.ho-h { display: flex; align-items: center; gap: var(--space-2); font-size: var(--size-small); font-weight: 600; color: var(--ink); }
+
+/* 2 — the coding agent's questions: asked by a machine, answered in ink behind a hairline */
+.ho-qs { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.ho-q { min-width: 0; }
+.ho-q-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); }
+.ho-q-text { min-width: 0; max-width: 70ch; overflow-wrap: anywhere; }
+.ho-q-facts { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--size-label); color: var(--ink-faint); }
+.ho-a { margin: var(--space-1) 0 0 3px; padding: 2px 0 2px var(--space-3); border-left: 1px solid var(--border); }
+.ho-a-text { max-width: 70ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ho-a-text + .ho-a-text { margin-top: var(--space-1); }
+.ho-a-none { color: var(--ink-faint); }
+.ho-a > .write-line { margin: 0; }
+
+/* a stage, as a tag you can press */
+.ho-go { flex: none; cursor: pointer; transition: background var(--fast) var(--ease), color var(--fast) var(--ease); }
+.ho-go:hover { color: var(--accent-strong); background: var(--accent-soft); }
+.ho-go .num { margin-left: 2px; color: var(--ink-faint); }
+
+/* 3 — what earlier pages still lack */
+.ho-unmet { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--size-small); }
+.ho-unmet li { display: flex; align-items: center; gap: var(--space-2); min-height: 24px; }
+.ho-unmet svg { flex: none; color: var(--border-strong); }
+.ho-unmet-what { min-width: 0; margin-right: var(--space-1); color: var(--ink-soft); }
+
+/* 4, 5 — take it away, hand it in */
+.ho-foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ho-handin-pop { display: flex; flex-direction: column; gap: var(--space-2); width: 340px; }
+.ho-handin-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
+
+/* once handed in: one line — and, under it, what the student said about help from outside */
+.ho-handed { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-left: var(--space-1); font-size: var(--size-small); color: var(--ink-soft); }
+.ho-handed-when { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--ink); }
+.ho-handed-when svg { color: var(--accent); }
+.ho-hash { font-family: var(--font-mono); font-size: var(--size-label); color: var(--ink-faint); }
+.ho-said { flex-basis: 100%; max-width: 70ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .ho-q-row { flex-direction: column; }
+  .ho-url { grid-template-columns: minmax(0, 1fr) auto; }
+  .ho-url .ho-block-name { grid-column: 1 / -1; }
+  /* too narrow to hang a popover off one button: it takes the width of the block */
+  .ho-handin { position: static; }
+  .ho-handin-pop { left: 0; right: 0; width: auto; max-width: none; }
+}
+@media print {
+  .ho-acts, .ho-foot .ho-anchor { display: none; }
+}
+
+/* ───────────────────────── the spec page ───────────────────────── */
+.spec { min-height: 100%; }
+.spec-wrap { display: grid; grid-template-columns: minmax(0, var(--sheet-width)); justify-content: center; padding: var(--space-5) var(--space-4) var(--space-6); }
+
+/* the page: white, bordered, with the gutter on its left where ticks live */
+.spec-page {
+  position: relative; /* the only positioned box on the page: gutter marks hang off it */
+  min-width: 0; min-height: 60vh;
+  padding: var(--space-6) var(--space-6) var(--space-6) calc(var(--margin-width) + var(--space-5));
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+.spec-page::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--margin-width); width: 1px; background: var(--border); }
+.spec-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.spec-title { min-width: 0; font-size: var(--size-title); font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
+.spec-tools { display: flex; align-items: center; gap: var(--space-2); }
+.spec-empty { margin-top: var(--space-5); }
+
+.spec-section { margin-top: var(--space-5); }
+.spec-h { margin-bottom: var(--space-2); font-size: var(--size-head); font-weight: 600; line-height: 1.3; }
+.spec-section.is-cut .spec-h, .spec-section.is-cut .spec-line { color: var(--cut); }
+.spec-line { margin: 0 0 var(--space-1); overflow-wrap: anywhere; }
+.spec-lede { font-size: var(--size-head); }
+.spec-list { margin: 0 0 var(--space-1); padding: 0 0 0 1.2em; }
+.spec-list li::marker { color: var(--ink-faint); }
+.spec-gap { font-size: var(--size-small); color: var(--cut); }
+.spec-after { margin-left: var(--space-2); vertical-align: 1px; font-family: var(--font-ui); }
+/* what hangs under a mark — its costs, done-whens, examples — sits behind a hairline */
+.spec-under { display: flex; flex-direction: column; gap: var(--space-1); margin: var(--space-2) 0 0 3px; padding-left: var(--space-3); border-left: 1px solid var(--border); }
+.spec-under .spec-list, .spec-under .spec-line { margin-bottom: 0; }
+
+/* gutter marks: placed against the page, level with wherever their line starts */
+.spec-mark {
+  position: absolute; left: 0; width: var(--margin-width); height: calc(var(--size-body) * var(--leading));
+  display: flex; align-items: center; justify-content: center; text-indent: 0; user-select: none;
+}
+.spec-mark--tick { color: var(--tick); }
+.spec-mark--given { color: var(--print-soft); }
+.spec-lede .spec-mark, .spec-lede.spec-line .spec-mark { height: calc(var(--size-head) * var(--leading)); }
+
+/* given with the assignment: the line sits on a quiet strip, and the gutter holds a lock where a tick would be */
+.spec-line.spec-line--given {
+  margin-inline: calc(-1 * var(--space-2)); padding: 2px var(--space-2);
+  color: var(--print); background: var(--surface-2); border-radius: var(--radius-sm);
+}
+.spec-list > .spec-line--given { margin-left: 0; margin-block: 2px; }
+
+.spec-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.spec-feature-title, .spec-screen-name, .spec-use-name { margin-bottom: 0; font-weight: 600; }
+.spec-feature-n { margin-right: var(--space-2); font-weight: 400; color: var(--ink-faint); }
+
+.spec-screen { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-5); align-items: start; margin-top: var(--space-4); }
+.spec-screen-sketch { min-width: 0; }
+.spec-screen-sketch .wire-name { display: none; }   /* the screen's name is beside the sketch: once is enough */
+.spec-screen-words { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.spec-els { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--size-small); }
+.spec-els li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); column-gap: var(--space-2); align-items: baseline; }
+.spec-els .tag { justify-self: start; }
+
+/* uses (projects without screens): a line, what it covers, its examples and its guards */
+.spec-use { margin-top: var(--space-4); }
+.spec-use-name.mono { font-size: var(--size-small); font-weight: 500; }
+.spec-covers { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+.spec-covers .tag { min-width: 0; max-width: 100%; }
+.spec-covers-what { min-width: 0; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; }
+
+/* asked and answered: the question quieter, its answer in ink behind a hairline */
+.spec-qa { margin: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.spec-qa dt, .spec-qa dd { margin: 0; }
+.spec-qa dt { color: var(--ink-soft); }
+.spec-qa dd { margin: var(--space-1) 0 0 3px; padding-left: var(--space-3); border-left: 1px solid var(--border); }
+
+/* dropped along the way — the record's, shown with provenance: struck through, with the reason */
+.spec-dropped { padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.spec-dropped ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.spec-dropped li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.spec-dropped-name { color: var(--cut); text-decoration: line-through; }
+.spec-dropped-why { color: var(--ink-soft); }
+
+@media (max-width: 640px) {
+  .spec-wrap { padding: var(--space-3) var(--space-2) var(--space-5); }
+  .spec-page { padding: var(--space-5) var(--space-4) var(--space-5) calc(var(--margin-width) + var(--space-3)); }
+  .spec-screen { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  .spec .bar, .spec-tools { display: none; }
+  .spec-wrap { display: block; padding: 0; }
+  .spec-page { border: 0; }
+}

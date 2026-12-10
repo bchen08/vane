@@ -1,0 +1,449 @@
+/*
+ * Grove — the student's frame and the page (CLAUDE.md §8). Tokens from tokens.css, primitives from ui.css:
+ * this file only lays them out and adds what belongs to the page alone (marks, the writing line, ways).
+ * A quiet page: the student's own words are almost the only words. State is shown, not said — ink is upright,
+ * pencil is grey italic on a dashed underline, given sits on a tinted strip with a lock, cut is struck through.
+ * Quiet grey (--ink-faint) is only ever set on white; on a strip the quiet colour is --print-soft.
+ */
+
+/* ───────────── the frame: bar on top, rail · page · panel ───────────── */
+.frame { min-height: 100%; display: flex; flex-direction: column; }
+.frame-body {
+  flex: 1 0 auto; display: grid; align-items: start;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--panel-width);
+}
+/* the rail is only a container here: what is in it (the stages, the tree) belongs to tree/ */
+.rail {
+  position: sticky; top: var(--bar-height); align-self: start;
+  height: calc(100vh - var(--bar-height)); height: calc(100dvh - var(--bar-height));
+  overflow: auto; scrollbar-width: thin;
+  background: var(--surface); border-right: 1px solid var(--border);
+}
+.frame-main { min-width: 0; padding: var(--space-5); }
+.side {
+  position: sticky; top: var(--bar-height); align-self: start;
+  max-height: calc(100vh - var(--bar-height)); max-height: calc(100dvh - var(--bar-height));
+  overflow: auto; scrollbar-width: thin;
+  padding: var(--space-5) var(--space-4) var(--space-5) 0;
+}
+/* the brief, moved beside the page (sheet/Brief): the right column widens for it. It sits above the checks and
+   the agent and takes the height they leave; from 1800 up — where the page keeps its full width beside four
+   columns — it is a column of its own between the page and them. Under 1100 there is no column beside the
+   page, and the brief stays on it. */
+@media (min-width: 1101px) {
+  .frame-body--brief {
+    --brief-width: clamp(320px, 28vw, 400px);
+    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--brief-width);
+  }
+  .side--brief {
+    display: flex; flex-direction: column;
+    height: calc(100vh - var(--bar-height)); height: calc(100dvh - var(--bar-height));
+  }
+  .side--brief > * { flex: none; }
+  .side--brief > .brief-pane { flex: 1 1 0; min-height: 220px; }
+}
+@media (min-width: 1800px) {
+  .frame-body--brief { grid-template-columns: var(--rail-width) minmax(0, 1fr) calc(var(--brief-width) + var(--space-4) + var(--panel-width)); }
+  .side--brief {
+    display: grid; column-gap: var(--space-4); align-content: start;
+    grid-template-columns: minmax(0, 1fr) calc(var(--panel-width) - var(--space-4));
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .side--brief > .brief-pane { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
+  .side--brief > :not(.brief-pane) { grid-column: 2; }
+  .side--brief > .brief-pane + .panel { margin-top: 0; }
+}
+
+/* the sheet's title in the bar: reads as a title, edits as a field */
+.sheet-title {
+  flex: 0 1 auto; min-width: 0; height: 32px; margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2);
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius);
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+.sheet-title::placeholder { font-weight: 400; color: var(--ink-faint); }
+.sheet-title:hover { border-color: var(--border-strong); }
+.sheet-title:focus, .sheet-title:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.student-bar .bar-nav { flex: none; }
+/* saved: a dot. Saving: the same dot, hollow. */
+.save-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--accent); transition: background var(--fast) var(--ease); }
+.save-dot.is-saving { background: transparent; border-color: var(--pencil-soft); }
+.frame-status { flex: none; }
+
+/* ───────────── popovers on the page (ui/Pop) ───────────── */
+.pop-anchor { position: relative; display: inline-flex; flex: none; }
+.pop:focus { outline: none; }
+.one-line { display: flex; align-items: center; gap: var(--space-2); }
+.one-line .field { flex: 1 1 auto; min-width: 0; }
+.one-line .btn { flex: none; }
+.one-line .field[aria-invalid='true'] { border-color: var(--cut); }
+.pop.reason-pop { width: 300px; }
+
+/* ───────────── a small centred panel: loading, signed out, not found, a part that broke ───────────── */
+.centre { min-height: 100%; display: grid; place-items: center; padding: var(--space-5); }
+.centre--part { min-height: 0; padding: var(--space-6) var(--space-4); }
+.centre-panel { width: min(100%, 26rem); }
+.desk-note { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; }
+.desk-note-line { color: var(--ink-soft); overflow-wrap: anywhere; }
+.desk-note .wordmark { font-size: var(--size-title); }
+.fault-title { font-weight: 600; color: var(--ink); }
+.fault-detail { margin: var(--space-1) 0 var(--space-3); font-size: var(--size-label); color: var(--cut); overflow-wrap: anywhere; }
+.fault--inline { margin: var(--space-3) 0; }
+
+/* ───────────── the page ───────────── */
+.sheet, .sheet-page--view {
+  --sheet-gap: var(--space-5);   /* between the gutter's hairline and the writing */
+  --indent: 20px;                /* how far the marks under a mark sit in */
+  position: relative;
+  background: var(--surface);
+}
+.sheet {
+  max-width: var(--sheet-width); margin: 0 auto;
+  min-height: calc(100vh - var(--bar-height) - 2 * var(--space-5));
+  padding: var(--space-5) var(--space-6) var(--space-5) calc(var(--margin-width) + var(--sheet-gap));
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+/* where ways fork the page lays them side by side, and may grow to make room */
+.sheet--ways { max-width: calc(var(--sheet-width) + 280px); }
+/* the gutter: ticks live here, level with their marks, behind a hairline */
+.sheet::before, .sheet-page--view::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: var(--margin-width); width: 1px;
+  background: var(--border); pointer-events: none;
+}
+/* a page as it stood (replay, process view): its own gutter and ground, no border — whoever shows it frames it */
+.sheet-page--view {
+  --sheet-gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-5) calc(var(--margin-width) + var(--sheet-gap));
+}
+
+/* the page's question is its only heading; "Another way" sits beside it */
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
+.sheet-question { flex: 1 1 auto; min-width: 0; font-size: var(--size-title); font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; color: var(--ink); }
+.another-way { margin-right: calc(-1 * var(--space-2)); }
+.sheet-page--view .sheet-head { margin-bottom: var(--space-4); }
+.sheet-page--view .sheet-question { font-size: var(--size-head); }
+
+.sheet-error { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.sheet-error .icon-btn { flex: none; margin: -5px -6px -5px 0; color: var(--cut); }
+.sheet-error .icon-btn:hover { background: transparent; color: var(--ink); }
+
+/* reading a cut branch: one line */
+.cut-line { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
+.cut-line .tag { flex: none; }
+.cut-reason { flex: 1 1 auto; min-width: 0; font-size: var(--size-small); color: var(--cut); overflow-wrap: anywhere; }
+
+/* the page's own question line and note line wait behind two quiet buttons */
+.sheet-more { display: flex; gap: var(--space-1); margin: var(--space-5) 0 0 calc(-1 * var(--space-2)); }
+.sheet-turn {
+  display: flex; justify-content: space-between; gap: var(--space-3);
+  margin-top: var(--space-5); padding-top: var(--space-3); border-top: 1px solid var(--border);
+}
+.sheet-turn > .btn:first-child { margin-left: calc(-1 * var(--space-3)); }
+.sheet-turn > .btn:last-child { margin-right: calc(-1 * var(--space-3)); }
+
+/* ───────────── the brief: came with the assignment, so the printed voice — a tinted strip and a lock ───────────── */
+/* on the page: a strip at the top of the sheet, folded to one line; the line unfolds it where it is */
+.brief { margin: 0 calc(-1 * var(--space-3)) var(--space-5); background: var(--surface-2); border-radius: var(--radius); }
+.brief-head { display: flex; align-items: center; gap: 2px; }
+.brief-head > .icon-btn { flex: none; margin-right: var(--space-1); color: var(--print-soft); }
+.brief-head > .icon-btn:hover { color: var(--print); }
+.brief-toggle {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-2);
+  min-height: 36px; margin: 0; padding: 0 var(--space-3); text-align: left; color: var(--print); border-radius: var(--radius);
+}
+button.brief-toggle { transition: background var(--fast) var(--ease); }
+button.brief-toggle:hover { background: var(--surface-3); }
+.brief-lock { flex: none; display: inline-flex; color: var(--print-soft); }
+.brief-label { flex: none; font-size: var(--size-small); font-weight: 600; }
+/* folded: as much of the brief as one line holds */
+.brief-peek {
+  flex: 1 1 auto; min-width: 0; font-size: var(--size-small); color: var(--print-soft);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.brief-peek--whole { color: var(--print); }
+.brief-chevron { flex: none; display: inline-flex; margin-left: auto; color: var(--print-soft); }
+.brief-text { font-size: var(--size-body); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.brief > .brief-text { max-width: calc(70ch + 2 * var(--space-3)); padding: var(--space-1) var(--space-3) var(--space-3); }
+/* beside the page: a panel whose body scrolls by itself */
+.brief-pane { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.brief-pane .panel-head { flex: none; background: var(--surface-2); }
+.brief-pane .panel-head .icon-btn { flex: none; margin: -5px -6px -5px 0; color: var(--print-soft); }
+.brief-pane .panel-head .icon-btn:hover { color: var(--print); }
+.brief-pane-title { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--print); }
+.brief-pane-body { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; padding: var(--space-4); }
+.brief-pane-body:focus-visible { outline-offset: -2px; }
+
+/* ───────────── marks: rows on the page, not cards ───────────── */
+.kind-group + .kind-group { margin-top: var(--space-5); }
+/* the kind, once, above its marks */
+.group-label { display: block; margin-bottom: 2px; user-select: none; }
+.group-label::first-letter, .mark-lead::first-letter { text-transform: uppercase; }
+.mark-node + .mark-node { margin-top: var(--space-2); }
+/* a mark with lines under it is a block of its own: give it air */
+.mark-node--top:has(> .mark-kids) + .mark-node--top, .mark-node--top + .mark-node--top:has(> .mark-kids) { margin-top: var(--space-4); }
+.mark-kids > .mark-node + .mark-node { margin-top: var(--space-1); }
+/* a screen or a use carries its sketch, its features, its examples and its guards: give each one room */
+.kind-group--use > .mark-node + .mark-node, .kind-group--screen > .mark-node + .mark-node { margin-top: var(--space-5); }
+
+.mark { position: relative; border-radius: var(--radius); transition: opacity var(--fast) var(--ease); }
+.mark-row { display: flex; align-items: flex-start; gap: var(--space-3); }
+/* the tick's slot. Out of flow with no top of its own, so it sits where the row starts: level with the writing. */
+.mark-gutter {
+  position: absolute;
+  left: calc(-1 * (var(--depth, 0) * var(--indent) + var(--sheet-gap) + var(--margin-width)));
+  width: var(--margin-width); height: 27px;
+  display: flex; align-items: center; justify-content: center;
+}
+.mark-text {
+  flex: 1 1 auto; min-width: 0; max-width: 70ch; margin: 0; padding: 2px 0;
+  font-size: var(--size-body); line-height: var(--leading); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.mark-text--editable { margin-inline: -6px; padding-inline: 6px; cursor: text; border-radius: var(--radius-sm); transition: background var(--fast) var(--ease); }
+.mark-text--editable:hover { background: var(--surface-2); }
+.mark--note .mark-text { font-size: var(--size-small); color: var(--ink-soft); }
+.mark--agent .mark-text { font-weight: 500; }
+/* a mark under another mark starts its own line with its kind, as a grey word */
+.mark-lead {
+  display: inline-block; margin-right: 0.6em;
+  font-family: var(--font-ui); font-size: var(--size-small); font-style: normal; font-weight: 400; color: var(--ink-faint);
+  text-decoration: none; user-select: none;
+}
+.mark-row > .mark-lead { flex: none; margin-right: 0; padding-top: 4px; }
+
+/* what belongs under a mark — costs, done-whens, answers, examples — sits in behind a hairline */
+.mark-kids { margin: var(--space-1) 0 0 3px; padding: 0 0 0 calc(var(--indent) - 4px); border-left: 1px solid var(--border); }
+
+/* actions at the right of a row: there on hover or focus */
+.mark-tools { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 27px; opacity: 0; transition: opacity var(--fast) var(--ease); }
+.mark:hover > .mark-row > .mark-tools, .mark:focus-within > .mark-row > .mark-tools, .mark-tools.is-open { opacity: 1; }
+.mark.is-leaving { opacity: 0; }
+.is-highlight { border-radius: var(--radius); animation: flash 1600ms var(--ease) both; }
+
+/* pencil — the AI: grey, italic, on a dashed underline; its two actions sit beside it, always in sight */
+.mark-text.pencil {
+  line-height: 1.7;
+  text-decoration-line: underline; text-decoration-style: dashed; text-decoration-thickness: 1px;
+  text-decoration-color: var(--pencil-soft); text-underline-offset: 5px;
+}
+.mark-actions { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); }
+.mark-reason { max-width: 28rem; margin-top: var(--space-2); }
+
+/* given — came with the assignment: a tinted strip and a lock; nothing to hold or rub out */
+.mark--given { margin-inline: calc(-1 * var(--space-3)); padding: var(--space-1) var(--space-3); background: var(--surface-2); }
+.mark--given .mark-lead { color: var(--print-soft); }
+.mark-lock { flex: none; display: inline-flex; align-items: center; height: 27px; color: var(--print-soft); }
+
+/* rubbed out or struck: still on the record, so still readable in the replay */
+.mark--erased .mark-text, .mark--erased .mark-text.pencil {
+  color: var(--ink-faint); font-style: normal;
+  text-decoration-line: line-through; text-decoration-style: solid; text-decoration-color: currentColor;
+}
+
+/* a use that is literally typed (a command, a call): mono, still in the student's ink */
+.mark-text.mark-text--typed, .mark-edit.mark-text--typed, .write-input.mark-text--typed { font-family: var(--font-mono); font-size: var(--size-small); line-height: 1.7; }
+/* the measure is counted in the field's own (smaller, mono) characters: let a typed line run as wide as its neighbours */
+.mark-edit.mark-text--typed, .write-input.mark-text--typed { max-width: none; }
+
+/* ───────────── writing: a borderless field over a hairline ───────────── */
+.mark-edit, .write-input {
+  display: block; flex: 1 1 auto; width: 100%; min-width: 0; max-width: 70ch; margin: 0; padding: 2px 0 5px;
+  font-size: var(--size-body); line-height: var(--leading); color: var(--ink);
+  background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0;
+  resize: none; overflow: hidden;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+/* the line under the writing is the focus mark here: it turns accent and doubles */
+.mark-edit, .mark-edit:focus-visible, .write-input:focus, .write-input:focus-visible {
+  outline: none; border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent);
+}
+.mark-edit.pencil { line-height: 1.7; color: var(--pencil); border-bottom-style: dashed; }
+.mark-node + .write-line { margin-top: var(--space-2); }
+.mark-kids > .child-line { margin-top: var(--space-1); }
+.mark-kids > .child-line:first-child { margin-top: 0; }
+/* a mark that already has a cost (a "done when", an example…) keeps the line for another off the page:
+   a small plus on the hairline asks for it */
+.mark-kids { position: relative; }
+.child-add {
+  position: absolute; left: -10px; bottom: -6px; width: 19px; height: 19px; min-width: 0; padding: 0;
+  color: var(--ink-soft); background: var(--surface); border: 1px solid var(--border); border-radius: 50%;
+  opacity: 0; transition: opacity var(--fast) var(--ease);
+}
+.mark-node:hover > .mark-kids > .child-add, .mark-node:focus-within > .mark-kids > .child-add, .child-add:focus-visible { opacity: 1; }
+@media (hover: none) { .child-add { opacity: 1; } }
+.write-row { position: relative; display: flex; align-items: flex-end; gap: var(--space-2); }
+.write-input::placeholder { color: var(--ink-faint); opacity: 1; }
+.write-input:hover { border-bottom-color: var(--border-strong); }
+.write-input:focus:hover { border-bottom-color: var(--accent); }
+/* a line under a mark is quieter than the page's own lines */
+.write-line--child .write-input { font-size: var(--size-small); padding-bottom: 3px; }
+.write-line--child .write-input:not(:focus):not(:hover) { border-bottom-color: transparent; }
+.write-count { flex: none; height: 22px; margin-bottom: 4px; }
+/* speaking is writing: a mic at the end of every line. Quiet until wanted; plain while it listens */
+.mic-btn { flex: none; transition: opacity var(--fast) var(--ease), color var(--fast) var(--ease), background var(--fast) var(--ease); }
+.mic-btn.is-listening, .mic-btn.is-listening:hover { color: var(--accent-strong); background: var(--accent-soft); }
+.write-mic { width: 24px; height: 24px; margin-bottom: 4px; }
+.write-line--child .write-mic { opacity: 0; }
+.write-line--child:hover .write-mic, .write-line--child:focus-within .write-mic, .write-line--child .write-mic.is-listening { opacity: 1; }
+.one-line .mic-btn { margin: 0 calc(-1 * var(--space-1)); }
+
+/* ───────────── "Stuck?": a small popover at the end of an empty line ───────────── */
+/* it sits on the end of the line, so every line on the page is the same length */
+.stuck-anchor { position: absolute; right: 0; bottom: 4px; }
+.write-row--mic .stuck-anchor { right: calc(24px + var(--space-2)); }
+.stuck-btn {
+  flex: none; height: 24px; padding: 0 var(--space-2);
+  font-size: var(--size-label); color: var(--ink-faint); border-radius: var(--radius-sm);
+  opacity: 0; transition: opacity var(--fast) var(--ease), color var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+.stuck-btn[hidden] { display: none; }
+.write-line:hover .stuck-btn, .write-line:focus-within .stuck-btn, .stuck-btn[aria-expanded='true'] { opacity: 1; }
+.stuck-btn:hover, .stuck-btn[aria-expanded='true'] { color: var(--accent-strong); background: var(--accent-soft); }
+.pop.stuck-pop { display: flex; flex-direction: column; gap: var(--space-2); width: max-content; min-width: 200px; }
+.stuck-openers { display: flex; flex-wrap: wrap; gap: 6px; }
+.stuck-openers .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.stuck-wait { line-height: 26px; }
+.stuck-more { display: flex; gap: var(--space-1); margin-left: calc(-1 * var(--space-2)); }
+.stuck-said:empty { display: none; }
+.stuck-said > * + * { margin-top: var(--space-2); }
+.stuck-example { font-size: var(--size-small); line-height: var(--leading); white-space: pre-wrap; overflow-wrap: anywhere; }
+.stuck-idea { font-size: var(--size-small); line-height: var(--leading); }
+.stuck-refusal { color: var(--cut); }
+
+/* ───────────── ways: alternatives side by side (sheet/Ways) ───────────── */
+.pop.way-pop { display: flex; flex-direction: column; gap: var(--space-2); width: 260px; min-width: 0; }
+.way-lenses { display: flex; flex-wrap: wrap; gap: 6px; }
+.ways-shared { margin-bottom: var(--space-5); }
+/* the columns scroll sideways when they do not fit; the padding keeps focus rings inside the scroll box */
+.ways {
+  display: grid; grid-template-columns: var(--way-cols); align-items: start; gap: var(--space-5) var(--space-4);
+  margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: thin;
+}
+.way { min-width: 0; padding-top: var(--space-1); border-top: 2px solid var(--border-strong); }
+.way.is-on { border-top-color: var(--accent); }
+.way.is-cut { border-top-color: var(--border); }
+.way.is-cut.is-read { border-top-color: var(--cut); }
+/* the place for the next way, on the Approaches page while there is one: a dashed rule, the lenses, a name */
+.way--next { border-top-style: dashed; }
+.way--next .way-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--ink-soft); }
+.way--next .way-body { display: flex; flex-direction: column; gap: var(--space-2); }
+.way--next .field { width: 100%; }
+.way-head { display: flex; align-items: center; gap: var(--space-1); min-height: 28px; }
+.way-name {
+  flex: 0 1 auto; min-width: 0; margin: 0 auto 0 -6px; padding: 2px 6px; text-align: left;
+  font-size: var(--size-small); font-weight: 600; line-height: 20px; color: var(--ink-soft);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--radius-sm);
+}
+button.way-name { cursor: text; }
+button.way-name:hover { background: var(--surface-2); }
+.way-name-input { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.way.is-on .way-name { color: var(--accent-strong); }
+.way.is-cut .way-name { color: var(--cut); text-decoration: line-through; text-decoration-thickness: 1px; }
+.way-actions { flex: none; display: inline-flex; align-items: center; gap: 2px; margin-right: -4px; }
+.way-cut:hover, .way-cut[aria-expanded='true'] { color: var(--cut); background: var(--cut-soft); }
+.way-reason { margin-top: 2px; font-size: var(--size-small); color: var(--cut); overflow-wrap: anywhere; }
+.way-body { margin-top: var(--space-3); }
+.way-body:empty { display: none; }
+/* a cut way stays readable, but steps back */
+.way.is-cut .mark-text.ink { color: var(--ink-faint); }
+/* in a column there is no page gutter beside the mark: its tick sits at the end of its row */
+.way .mark-gutter { position: static; order: 9; flex: none; width: 24px; }
+.way .kind-group + .kind-group { margin-top: var(--space-4); }
+.way .mark-text, .way .write-input, .way .mark-edit { max-width: none; }
+.way .mark-row { gap: var(--space-2); }
+.way .mark-row:has(> .mark-actions) { flex-wrap: wrap; }
+.way .mark-row:has(> .mark-actions) > .mark-text { flex-basis: 100%; }
+
+/* ───────────── hold to ink: a button whose background fills left → right ───────────── */
+.hold-to-ink { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.hold-words { pointer-events: none; }
+.hold-fill {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--surface); background: var(--ink); pointer-events: none;
+  clip-path: inset(0 calc((1 - var(--flow, 0)) * 100%) 0 0);
+}
+.hold-to-ink.is-holding, .hold-to-ink.is-inked { border-color: var(--ink); }
+.hold-to-ink.is-inked .hold-fill { clip-path: none; }
+
+/* ───────────── the tick, and its ledger ───────────── */
+.tick { position: relative; display: inline-flex; }
+.tick-btn { display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--tick); border-radius: var(--radius-sm); }
+.tick-btn:hover, .tick:focus-within .tick-btn { background: var(--tick-soft); }
+.tick--fresh .tick-btn { animation: tick-in 320ms var(--ease) both; }
+/* laid over the page (fixed, placed by the tick itself), so a column or a pane that scrolls never clips it */
+.tick-pop {
+  display: none; position: fixed; width: max-content; min-width: 0;
+  flex-direction: column; align-items: flex-start; gap: var(--space-1);
+  font-style: normal; font-weight: 400; line-height: 1.45; text-align: left; white-space: normal; color: var(--ink);
+}
+.tick:hover .tick-pop, .tick:focus-within .tick-pop { display: flex; }
+/* a bridge over the gap, so the pointer can travel from the tick to its ledger */
+.tick-pop::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(var(--space-1) + 2px); }
+.tick-move { font-weight: 500; }
+.tick-reason { color: var(--ink-soft); }
+.tick-when { font-size: var(--size-label); color: var(--ink-faint); }
+
+/* ───────────── checks: the rubric for this page ───────────── */
+.checks-list { list-style: none; margin: 0; padding: var(--space-2) 0; }
+.check-row {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: start;
+  padding: 6px var(--space-4);
+}
+.check-icon { display: inline-grid; place-items: center; height: 20px; color: var(--pencil-soft); }
+.check--pass .check-icon { color: var(--accent); }
+.check-label { font-size: var(--size-small); line-height: 20px; color: var(--ink); }
+.check-points { font-size: var(--size-label); line-height: 20px; white-space: nowrap; color: var(--ink-faint); }
+/* set aside by the brief: a lock, no points */
+.check--given .check-icon, .check--given .check-label { color: var(--print-soft); }
+
+/* ───────────── the agent: a panel, up to three moves ───────────── */
+.pencil-moves { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pencilbar--off .panel-head { border-bottom: 0; }
+.pencil-lock { display: inline-flex; color: var(--ink-faint); }
+.pencilbar .btn[aria-busy='true'] { opacity: 1; color: var(--pencil); border-style: dashed; }
+.pencil-note { margin-top: var(--space-3); font-size: var(--size-small); color: var(--ink-soft); }
+.pencil-note--refusal { color: var(--cut); }
+
+/* ───────────── motion: brief, functional ───────────── */
+@keyframes tick-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes flash { 0%, 35% { background-color: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); } 100% { background-color: transparent; box-shadow: 0 0 0 4px transparent; } }
+
+/* ───────────── narrower windows ───────────── */
+/* under 1100: the right panel drops below the page */
+@media (max-width: 1100px) {
+  .frame-body { grid-template-columns: var(--rail-width) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .rail { grid-row: 1 / span 2; }
+  .side {
+    grid-column: 2; grid-row: 2; position: static; max-height: none; overflow: visible;
+    width: 100%; max-width: calc(var(--sheet-width) + 2 * var(--space-5)); margin: 0 auto;
+    padding: 0 var(--space-5) var(--space-6);
+  }
+  .sheet { min-height: 0; }
+}
+/* under 760: the rail becomes a horizontal strip above the page, and ways stack */
+@media (max-width: 760px) {
+  .frame-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .rail {
+    grid-row: auto; position: static; height: auto; overflow: visible;
+    border-right: 0; border-bottom: 1px solid var(--border);
+  }
+  .frame-main { padding: var(--space-3); }
+  .side { grid-column: 1; grid-row: auto; padding: 0 var(--space-3) var(--space-5); }
+  .sheet, .sheet-page--view { --sheet-gap: var(--space-3); --indent: 16px; }
+  .sheet { padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--margin-width) + var(--sheet-gap)); }
+  .sheet-head { flex-wrap: wrap; row-gap: var(--space-2); }
+  .mark-tools, .stuck-btn { opacity: 1; }
+  .ways { grid-template-columns: minmax(0, 1fr); overflow-x: visible; }
+  .student-bar { gap: var(--space-2); padding: 0 var(--space-3); }
+  .student-bar .bar-link { padding: 0 var(--space-2); }
+}
+@media (max-width: 520px) {
+  .student-bar .bar-sep, .student-bar .wordmark { display: none; }
+}
+@media (hover: none) {
+  .mark-tools, .stuck-btn, .write-line--child .write-mic { opacity: 1; }
+}
+@media print {
+  .rail, .side, .student-bar .bar-nav, .brief-head > .icon-btn, .brief-chevron, .write-line, .mark-tools, .mark-actions, .child-add, .sheet-turn, .sheet-more, .another-way, .way-actions { display: none !important; }
+  .frame-body { display: block; }
+  .frame-main { padding: 0; }
+  .sheet { max-width: none; min-height: 0; border: 0; }
+}

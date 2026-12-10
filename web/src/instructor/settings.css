@@ -1,0 +1,98 @@
+/*
+ * Settings — one panel, six tabs, plain rows, one sticky Save (CLAUDE.md §8).
+ * Built from the primitives in styles/ui.css (.bar .panel .tabs .field .check .btn .icon-btn .seg .table .tag
+ * .note); what is here is only the layout those do not give. Tokens only.
+ */
+
+.set { min-height: 100%; display: flex; flex-direction: column; }
+.set-col { flex: 1 1 auto; display: flex; flex-direction: column; width: 100%; max-width: var(--sheet-width); margin: 0 auto; padding: var(--space-5) var(--space-4) 0; }
+.set-panel { overflow: hidden; }
+.set-tabs { padding: 0 var(--space-4); overflow-x: auto; }
+.set-tabs .tab { display: inline-flex; align-items: center; gap: var(--space-1); padding-block: var(--space-3); white-space: nowrap; }
+.set-badge { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; font-size: 0.6875rem; line-height: 1; color: var(--ink-soft); background: var(--surface-3); border-radius: 8px; }
+.set-pane { display: flex; flex-direction: column; gap: var(--space-4); min-height: 320px; padding: var(--space-4); }
+/* ui.css sets a number field 8ch wide; here it holds three digits beside the browser's stepper */
+.set .field--num { width: 4.25rem; }
+.set textarea.field { resize: none; overflow: hidden; }   /* they grow with what is typed */
+
+/* ── project: one of six, names only ── */
+.set-choices { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.set-choice { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); font-size: var(--size-body); cursor: pointer; transition: background var(--fast) var(--ease); }
+.set-choice + .set-choice { border-top: 1px solid var(--border); }
+.set-choice:hover { background: var(--surface-2); }
+.set-choice.is-on { background: var(--accent-faint); }
+.set-choice input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.set-asks { padding: 0 var(--space-1); font-size: var(--size-small); }
+
+/* ── one add row: a kind, a line, a button, a count ── */
+.set-add { display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto auto; gap: var(--space-2); align-items: start; }
+.set-add select.field { height: 37px; padding-inline: var(--space-2); font-size: var(--size-small); }
+.set-add .btn { height: 37px; }
+.set-count { align-self: center; color: var(--ink-faint); }
+.set-count.is-full { color: var(--cut); }
+
+/* ── what has been given, or added: grouped rows with a remove button ── */
+.set-group { display: flex; flex-direction: column; gap: var(--space-2); }
+.set-stage { font-size: var(--size-label); font-weight: 500; color: var(--ink-faint); }
+.set-stage .num { margin-right: var(--space-1); }
+.set-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); }
+.set-list li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: start; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); }
+.set-list li + li { border-top: 1px solid var(--border); }
+.set-kind { padding-top: 5px; font-size: var(--size-label); color: var(--ink-faint); }
+.set-text { min-width: 0; padding-top: 3px; font-size: var(--size-small); white-space: pre-wrap; overflow-wrap: anywhere; }
+.set-aside { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+/* ── the agent: a switch and a matrix ── */
+.set-switch, .set-toggles .check { font-size: var(--size-body); }
+.set-toggles { display: flex; flex-direction: column; gap: var(--space-2); }
+.set-table-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
+.set-table-wrap .table tbody tr:hover td, .set-table-wrap .table tbody tr:hover th { background: transparent; }
+.set-ai th[scope='row'], .set-points th[scope='row'] {
+  padding: var(--space-2) var(--space-3); text-align: left; white-space: normal;
+  font-size: var(--size-small); font-weight: 400; color: var(--ink);
+  background: transparent; border-bottom: 1px solid var(--border);
+}
+.set-ai tr:last-child th[scope='row'] { border-bottom: 0; }
+.set-ai th[scope='row'] .num { margin-right: var(--space-1); color: var(--ink-faint); }
+.set-ai td, .set-ai th[scope='col']:not(:first-child) { width: 17%; text-align: center; }
+.set-ai td { padding: var(--space-2) var(--space-3); }
+.set-ai td .check { justify-content: center; }
+.set-ai.is-away th[scope='row'] { color: var(--ink-faint); }
+
+/* ── points ── */
+.set-points td { width: 1%; padding: var(--space-1) var(--space-3); text-align: right; white-space: nowrap; }
+.set-points tbody tr:last-child td { border-bottom: 1px solid var(--border); }   /* every row is ruled: a group head or the total follows */
+.set-points th.set-head { padding: var(--space-2) var(--space-3); text-align: left; font-size: var(--size-label); font-weight: 500; color: var(--ink-faint); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.set-points th.set-head .num { margin-right: var(--space-1); }
+.set-points label { display: block; }
+.set-points .is-aside th[scope='row'], .set-points .is-aside td { color: var(--print-soft); }
+.set-points .is-aside td svg { display: inline-block; vertical-align: middle; }
+.set-points tfoot th[scope='row'], .set-points tfoot td { padding: var(--space-2) var(--space-3); background: var(--surface-2); }
+.set-points tfoot .set-total th[scope='row'], .set-points tfoot .set-total td { border-bottom: 0; font-weight: 600; }
+.set-points tfoot .tag { margin-left: var(--space-2); font-weight: 500; }
+/* a bare number lines up with the digits in the fields above it: cell padding, field border and padding, the stepper */
+.set-points tfoot td, .set-points .is-aside td { padding-right: calc(var(--space-3) + var(--space-2) + 16px); }
+.set-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--size-small); }
+
+/* ── save: always in reach ── */
+.set-save {
+  position: sticky; bottom: 0; z-index: 10;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+  margin-top: auto; padding: var(--space-3) var(--space-4);
+  background: var(--surface); border: 1px solid var(--border); border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.set-panel { margin-bottom: var(--space-4); }
+.set-save .note { padding: var(--space-1) var(--space-3); }
+.set-state { display: inline-flex; align-items: center; color: var(--accent); }
+.set-dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-soft); }
+.set-save-back { margin-left: auto; }
+
+@media (max-width: 640px) {
+  .set-col { padding-inline: var(--space-2); }
+  .set-add { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .set-add select.field { grid-column: 1 / -1; }
+  .set-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .set-kind { grid-column: 1 / -1; padding-top: var(--space-1); }
+  .set-list .icon-btn { grid-row: 1 / span 2; grid-column: 2; }
+}

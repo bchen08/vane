@@ -1,0 +1,103 @@
+/*
+ * Grove design tokens (CLAUDE.md §8). A clean document workspace: a white page on a quiet grey canvas,
+ * a slim bar on top, panels at the sides. One sans face, hairline borders, one accent colour.
+ * Colour is meaning: ink is the student, grey is the AI's pencil, teal is alive and passing,
+ * red is a cut, amber is the tick. Nothing else is coloured.
+ * Every component uses these variables — never hard-code colours, fonts, sizes or radii.
+ */
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+:root {
+  /* surfaces */
+  --canvas: #f4f5f7;            /* behind everything */
+  --surface: #ffffff;           /* the page, panels, the bar */
+  --surface-2: #f7f8fa;         /* table heads, given strips, hover */
+  --surface-3: #eef0f3;         /* pressed, wells, progress tracks */
+  --border: #e2e5ea;            /* hairlines */
+  --border-strong: #c9ced6;     /* inputs, secondary buttons */
+
+  /* ink — the student, and all body text */
+  --ink: #1c2430;
+  --ink-soft: #46505f;
+  --ink-faint: #6b7483;         /* quiet text; 4.7:1 on white — no lighter for text */
+
+  /* pencil — the AI. Told apart by treatment (grey, italic, dashed underline, a "Pencil" tag), not by typeface. */
+  --pencil: #68707d;            /* 5:1 on white — no lighter for text */
+  --pencil-soft: #a9afb9;       /* dashed underlines, pencil-tone wireframes */
+  --pencil-faint: #dfe2e7;
+
+  /* print — what came with the assignment */
+  --print: #2b3441;
+  --print-soft: #5a6472;
+  --print-faint: #d5d9e0;
+
+  /* meaning */
+  --accent: #0f766e;            /* primary actions, selection, the living line, a passed check */
+  --accent-strong: #0b5c56;     /* hover / pressed */
+  --accent-soft: #e3f3f1;
+  --accent-faint: #f1f9f8;
+  --leaf: var(--accent);
+  --leaf-soft: var(--accent-soft);
+  --bark: #55606e;              /* living branches off the living line */
+  --cut: #b42318;               /* cuts, refusals, destructive actions */
+  --cut-soft: #fdecea;
+  --tick: #b25e09;              /* the tick, and nothing else */
+  --tick-soft: #fdf0db;
+
+  /* type — one sans for everything; mono for numbers, hashes and anything literally typed */
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --size-title: 1.375rem;       /* a page's question */
+  --size-head: 1.0625rem;       /* section heads */
+  --size-body: 0.9375rem;       /* 15px */
+  --size-small: 0.8125rem;      /* 13px */
+  --size-label: 0.75rem;        /* 12px */
+  --leading: 1.5;
+
+  /* geometry */
+  --bar-height: 52px;
+  --rail-width: 240px;          /* left: stages and the tree */
+  --panel-width: 320px;         /* right: checks, pencil, rubric */
+  --sheet-width: 760px;         /* the page */
+  --margin-width: 40px;         /* the page's left gutter, where ticks live */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --shadow-pop: 0 4px 16px rgba(16, 24, 40, 0.12), 0 0 0 1px rgba(16, 24, 40, 0.06);   /* popovers and menus only */
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 140ms;
+  --ink-flow: 620ms;            /* hold-to-ink duration */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--size-body);
+  line-height: var(--leading);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, p { margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+::selection { background: var(--accent-soft); }
+
+/* the three voices — by treatment, not typeface */
+.ink { color: var(--ink); }
+.pencil { color: var(--pencil); font-style: italic; }
+.print { color: var(--print); font-style: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
