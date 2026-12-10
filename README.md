@@ -189,17 +189,3 @@ against Chrome with the microphone refused, not yet with a real voice.
 | `VANE_DEV_LOGIN` | on | `0` disables `/api/dev/login` (sign-in without the LMS) |
 
 Any of these can also go in `.env` beside `package.json`; what is set in the environment wins.
-
-## Formerly Grove
-
-Vane was called Grove until 10 Dec 2026. A checkout from before then needs three things to carry on where it left off:
-
-- **The database.** The default file is now `data/vane.db`. Stop the server, then rename `data/grove.db`,
-  `data/grove.db-wal` and `data/grove.db-shm` to `vane.*` together — all three, or the latest work is lost — or
-  set `VANE_DB=data/grove.db`. Started without either, the server seeds a fresh demo in `data/vane.db`.
-- **Variables.** Every `GROVE_*` variable is now `VANE_*`, in the shell and in `.env`. An old name is ignored.
-- **Coding agents.** The MCP tools are `vane_read_spec`, `vane_ask_question` and `vane_check_answers`, and the
-  channel reads `VANE_URL` and `VANE_TOKEN`: hand the spec off again for a fresh `.mcp.json`.
-
-Everyone signed in is signed out once. Hand-ins made before the rename are stored in Schoolhouse as `grove-head:…`
-and its gradebook no longer shows them as anchored; each sheet's own tamper check does not depend on that line.
