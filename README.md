@@ -1,6 +1,6 @@
-# Grove
+# Vane
 
-Your students already design software with AI. Grove shows you the decisions.
+Your students already design software with AI. Vane shows you the decisions.
 
 A student grows a software idea, page by page, into a spec a coding agent can build. The AI helps, but
 everything it adds arrives in **pencil**; nothing counts until the student **inks** it, and inked AI marks keep a
@@ -11,7 +11,7 @@ student gets the first words of a sentence, an example or a pencilled start from
 and the record shows which help they took. The instructor grades from the
 **process view** and can mark how the student explained their own sheet in person.
 
-This is the local v1: everything runs on your machine, including a mock LMS that launches Grove over LTI 1.3.
+This is the local v1: everything runs on your machine, including a mock LMS that launches Vane over LTI 1.3.
 
 ## Run it
 
@@ -46,7 +46,7 @@ on its record — so signing in as Prof. Okafor shows what a walked sheet looks 
 The first start seeds a demo course with five student histories of very different quality, and a second
 assignment — a fixed brief for a command-line tool — with two histories on it: Ana's, and Ben's, who got stuck,
 went up the ladder of help, inked two starting ideas with his reasons, handed in with a note about help outside
-Grove, and has been asked two defence questions.
+Vane, and has been asked two defence questions.
 A third assignment is a single coding problem — two numbers in a list that add up to a target, the kind of
 question set in an algorithms course or a coding interview. The problem, who needs the answer and the limits come
 printed on the sheet; the student works a small case by hand, grows two or three ways to solve it and says what
@@ -67,8 +67,8 @@ it adds what is missing and leaves every existing assignment and sheet alone.
 ### The agent (AI)
 
 With `ANTHROPIC_API_KEY` set, the agent — the AI that drafts in pencil when a student asks — uses Claude. Without
-it — or with `GROVE_AI=offline` — a deterministic built-in agent does the same jobs (poke holes, sketch screens, give
-a starting idea), so nothing is blocked. `GROVE_MODEL` overrides the model; `GROVE_START_MODEL` overrides the
+it — or with `VANE_AI=offline` — a deterministic built-in agent does the same jobs (poke holes, sketch screens, give
+a starting idea), so nothing is blocked. `VANE_MODEL` overrides the model; `VANE_START_MODEL` overrides the
 smaller, faster model that writes starting ideas.
 
 Put the key in your shell, or in a file called `.env` beside `package.json` (it is git-ignored):
@@ -100,7 +100,7 @@ line. Firefox has no speech recognition, and there no mic is shown.
 
 ### Ways: grow, compare, cut
 
-Answering a list of questions until a spec falls out is something coding tools already do. What Grove adds is
+Answering a list of questions until a spec falls out is something coding tools already do. What Vane adds is
 on every page, beside the heading: **Another way**. One click on a lens — Simpler, Bolder, Opposite, Nothing new —
 or a name of your own grows an alternative, and the page lays the alternatives out side by side. Work on any of
 them; cut one with the shears and a word on why; a cut way stays on the page, struck through, and can be
@@ -123,7 +123,7 @@ The first two are the worksheet, not the AI: they work with the agent turned off
 Each ask is recorded; the record and the roster say how often each was used. The agent starts a line —
 it never writes the cost, the "done when", the example or an answer.
 
-The same rule holds for every question Grove asks — the skeptic's and the dry-run coding agent's: one question,
+The same rule holds for every question Vane asks — the skeptic's and the dry-run coding agent's: one question,
 about one named thing, answerable in a sentence.
 
 ### The defence
@@ -150,7 +150,7 @@ Open an assignment as the instructor and choose "Set up the assignment".
 - **A coding problem** is one function that answers a stated problem. Give the problem sentence, who needs the
   answer and the limits as marks, and put the full statement in the brief. The pages keep their names and their
   checks but ask in a problem-solver's words: a small case worked by hand, two ways to solve it and what each
-  costs, the steps of the one chosen, and the cases to try it on. Grove does not run code: the cases are what
+  costs, the steps of the one chosen, and the cases to try it on. Vane does not run code: the cases are what
   the student says should come back, and they reach the coding agent as the tests to pass. A starting idea on the
   Approaches page can hand a student the method — it is recorded, flagged and asked about in the defence, and you
   can turn starts off for that page.
@@ -159,8 +159,8 @@ Both apply to sheets started after you save; a sheet already underway keeps what
 
 ### Handing the spec to a real coding agent
 
-On the last stage choose "Hand it to a real agent". Grove gives you an `AGENTS.md` snippet, an `.mcp.json`
-block and three URLs. The coding agent reads the spec (ink only), and anything it asks through `grove_ask_question`
+On the last stage choose "Hand it to a real agent". Vane gives you an `AGENTS.md` snippet, an `.mcp.json`
+block and three URLs. The coding agent reads the spec (ink only), and anything it asks through `vane_ask_question`
 lands on the student's sheet.
 
 ## Where things are
@@ -180,12 +180,26 @@ against Chrome with the microphone refused, not yet with a real voice.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GROVE_PORT` | `4747` | server port |
-| `GROVE_DB` | `data/grove.db` | SQLite file |
+| `VANE_PORT` | `4747` | server port |
+| `VANE_DB` | `data/vane.db` | SQLite file |
 | `ANTHROPIC_API_KEY` | – | enables the Claude-backed agent (checked when the server starts) |
-| `GROVE_AI` | – | `offline` forces the offline agent |
-| `GROVE_MODEL` | `claude-opus-5-5` | model for the agent |
-| `GROVE_START_MODEL` | `claude-haiku-5-5` | model for starting ideas ("Start" under "Stuck?") |
-| `GROVE_DEV_LOGIN` | on | `0` disables `/api/dev/login` (sign-in without the LMS) |
+| `VANE_AI` | – | `offline` forces the offline agent |
+| `VANE_MODEL` | `claude-opus-5-5` | model for the agent |
+| `VANE_START_MODEL` | `claude-haiku-5-5` | model for starting ideas ("Start" under "Stuck?") |
+| `VANE_DEV_LOGIN` | on | `0` disables `/api/dev/login` (sign-in without the LMS) |
 
 Any of these can also go in `.env` beside `package.json`; what is set in the environment wins.
+
+## Formerly Grove
+
+Vane was called Grove until 10 Dec 2026. A checkout from before then needs three things to carry on where it left off:
+
+- **The database.** The default file is now `data/vane.db`. Stop the server, then rename `data/grove.db`,
+  `data/grove.db-wal` and `data/grove.db-shm` to `vane.*` together — all three, or the latest work is lost — or
+  set `VANE_DB=data/grove.db`. Started without either, the server seeds a fresh demo in `data/vane.db`.
+- **Variables.** Every `GROVE_*` variable is now `VANE_*`, in the shell and in `.env`. An old name is ignored.
+- **Coding agents.** The MCP tools are `vane_read_spec`, `vane_ask_question` and `vane_check_answers`, and the
+  channel reads `VANE_URL` and `VANE_TOKEN`: hand the spec off again for a fresh `.mcp.json`.
+
+Everyone signed in is signed out once. Hand-ins made before the rename are stored in Schoolhouse as `grove-head:…`
+and its gradebook no longer shows them as anchored; each sheet's own tamper check does not depend on that line.
